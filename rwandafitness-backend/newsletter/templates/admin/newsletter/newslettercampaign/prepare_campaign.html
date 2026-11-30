@@ -1,0 +1,325 @@
+
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">Home</a>
+    &rsaquo;
+    <a href="{% url 'admin:newsletter_newslettercampaign_changelist' %}">
+        Newsletter campaigns
+    </a>
+    &rsaquo;
+    <a href="{{ change_url }}">
+        {{ campaign.title }}
+    </a>
+    &rsaquo; Prepare campaign
+</div>
+{% endblock %}
+
+
+{% block content %}
+
+<div id="content-main">
+
+    <!-- ========================================= -->
+    <!-- CAMPAIGN SUMMARY                          -->
+    <!-- ========================================= -->
+
+    <div class="module">
+
+        <h2 style="background-color: #075C38;">
+            Campaign summary
+        </h2>
+
+        <table style="width: 100%;">
+
+            <tbody>
+
+                <tr>
+                    <th>Campaign title</th>
+                    <td>{{ campaign.title }}</td>
+                </tr>
+
+                <tr>
+                    <th>Email subject</th>
+                    <td>{{ campaign.subject }}</td>
+                </tr>
+
+                <tr>
+                    <th>Language</th>
+                    <td>{{ campaign.get_language_display }}</td>
+                </tr>
+
+                <tr>
+                    <th>Audience</th>
+                    <td>
+                        <strong style="color: #078DB2;">
+                            {{ campaign.get_audience_display }}
+                        </strong>
+                    </td>
+                </tr>
+
+                {% if campaign.audience == "custom" %}
+
+                    <tr>
+                        <th>Selected recipients</th>
+                        <td>
+                            {{ campaign.selected_subscribers.count }}
+                        </td>
+                    </tr>
+
+                {% endif %}
+
+                <tr>
+                    <th>Current status</th>
+                    <td>{{ campaign.get_status_display }}</td>
+                </tr>
+
+                <tr>
+                    <th>Last test email</th>
+                    <td>{{ campaign.test_sent_at }}</td>
+                </tr>
+
+                <tr>
+                    <th>Test recipient</th>
+                    <td>{{ campaign.test_sent_to }}</td>
+                </tr>
+
+                <tr>
+                    <th>Scheduled date</th>
+                    <td>
+                        {{ campaign.scheduled_at|default:"Not scheduled" }}
+                    </td>
+                </tr>
+
+                <tr>
+                    <th>Eligible recipients</th>
+                    <td>
+                        <strong style="
+                            color: #078DB2;
+                            font-size: 20px;
+                        ">
+                            {{ eligible_count }}
+                        </strong>
+                    </td>
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <!-- ========================================= -->
+    <!-- AUDIENCE INFORMATION                      -->
+    <!-- ========================================= -->
+
+    <div class="module">
+
+        <h2 style="background-color: #075C38;">
+            Audience information
+        </h2>
+
+        <div style="padding: 20px; line-height: 1.7;">
+
+            {% if campaign.audience == "all_subscribers" %}
+
+                <p>
+                    This campaign targets all active and
+                    confirmed newsletter subscribers
+                    matching the selected language.
+                </p>
+
+            {% elif campaign.audience == "all_coaches" %}
+
+                <p>
+                    This campaign targets all eligible
+                    coaches who have confirmed their
+                    newsletter subscription.
+                </p>
+
+            {% elif campaign.audience == "all_clients" %}
+
+                <p>
+                    This campaign targets all eligible
+                    clients who have confirmed their
+                    newsletter subscription.
+                </p>
+
+            {% elif campaign.audience == "coaches_and_clients" %}
+
+                <p>
+                    This campaign targets all eligible
+                    coaches and clients who have confirmed
+                    their newsletter subscription.
+                </p>
+
+            {% elif campaign.audience == "custom" %}
+
+                <p>
+                    This campaign targets only the
+                    recipients manually selected
+                    for this campaign.
+                </p>
+
+            {% endif %}
+
+            <p>
+                Only active and confirmed newsletter
+                subscribers matching the campaign
+                language will be included.
+            </p>
+
+            {% if campaign.audience == "custom" %}
+
+                <p>
+                    The number of eligible recipients
+                    may be lower than the number of
+                    manually selected recipients.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+
+    <!-- ========================================= -->
+    <!-- PREPARATION INFORMATION                   -->
+    <!-- ========================================= -->
+
+    <div class="module">
+
+        <h2 style="background-color: #078DB2;">
+            What happens next?
+        </h2>
+
+        <div style="padding: 20px; line-height: 1.7;">
+
+            <p>
+                Preparing this campaign will:
+            </p>
+
+            <ul>
+                <li>
+                    Select recipients matching the
+                    campaign audience.
+                </li>
+
+                <li>
+                    Include only active and confirmed
+                    newsletter subscribers.
+                </li>
+
+                <li>
+                    Include only subscribers matching
+                    the campaign language.
+                </li>
+
+                <li>
+                    Verify account status and email
+                    verification for role-based audiences.
+                </li>
+
+                <li>
+                    Create individual delivery records.
+                </li>
+
+                <li>
+                    Prevent duplicate recipients.
+                </li>
+
+                <li>
+                    Change the campaign status to Ready.
+                </li>
+
+                <li>
+                    Lock the campaign content and
+                    audience selection.
+                </li>
+            </ul>
+
+            <p>
+                The final recipient count may change
+                if subscriptions or account eligibility
+                are updated before preparation.
+            </p>
+
+            <p>
+                Recipient eligibility will be checked
+                again before email submission.
+            </p>
+
+            <p style="font-weight: bold;">
+                No emails will be sent during this operation.
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <!-- ========================================= -->
+    <!-- CONFIRM PREPARATION                       -->
+    <!-- ========================================= -->
+
+    {% if eligible_count > 0 %}
+
+        <form method="post">
+
+            {% csrf_token %}
+
+            <input
+                type="hidden"
+                name="confirm"
+                value="yes"
+            >
+
+            <div class="submit-row">
+
+                <input
+                    type="submit"
+                    value="Confirm preparation"
+                    class="default"
+                    style="background-color: #075C38;"
+                >
+
+                <a
+                    href="{{ change_url }}"
+                    class="closelink"
+                >
+                    Cancel
+                </a>
+
+            </div>
+
+        </form>
+
+    {% else %}
+
+        <p class="errornote">
+            No eligible recipients match the selected
+            campaign audience and language.
+
+            Please review the audience selection
+            before preparing this campaign.
+        </p>
+
+        <div class="submit-row">
+
+            <a
+                href="{{ change_url }}"
+                class="closelink"
+            >
+                Back to campaign
+            </a>
+
+        </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

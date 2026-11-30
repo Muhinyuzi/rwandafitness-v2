@@ -1,0 +1,259 @@
+
+{% extends "admin/base_site.html" %}
+
+{% load i18n admin_urls static %}
+
+{% block extrastyle %}
+
+    {{ block.super }}
+
+    <link
+        rel="stylesheet"
+        href="{% static 'admin/css/forms.css' %}"
+    >
+
+    <style>
+        .newsletter-test-container {
+            max-width: 800px;
+        }
+
+        .newsletter-test-summary {
+            padding: 20px;
+            margin-bottom: 24px;
+            border: 1px solid var(--border-color);
+            border-left: 4px solid #078DB2;
+            border-radius: 6px;
+            background: var(--darkened-bg);
+        }
+
+        .newsletter-test-summary p {
+            margin: 8px 0;
+        }
+
+        .newsletter-test-notice {
+            padding: 16px;
+            margin: 20px 0;
+            border-left: 4px solid #078DB2;
+            background: var(--darkened-bg);
+            line-height: 1.7;
+        }
+
+        .newsletter-test-container input[type="email"] {
+            width: 100%;
+            max-width: 420px;
+            box-sizing: border-box;
+        }
+
+        .newsletter-test-actions {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .newsletter-test-actions input[type="submit"] {
+            background: #078DB2;
+            color: #FFFFFF;
+            border: none;
+            border-radius: 4px;
+            padding: 12px 24px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .newsletter-test-actions input[type="submit"]:hover {
+            background: #067795;
+        }
+
+        .newsletter-cancel-button {
+            display: inline-block;
+            padding: 12px 24px;
+            border-radius: 4px;
+            background: var(--darkened-bg);
+            border: 1px solid var(--border-color);
+            color: var(--body-fg) !important;
+            text-decoration: none;
+        }
+    </style>
+
+{% endblock %}
+
+
+{% block breadcrumbs %}
+
+    <div class="breadcrumbs">
+
+        <a href="{% url 'admin:index' %}">
+            Home
+        </a>
+
+        &rsaquo;
+
+        <a href="{% url 'admin:app_list' app_label=opts.app_label %}">
+            {{ opts.app_config.verbose_name }}
+        </a>
+
+        &rsaquo;
+
+        <a href="{% url 'admin:newsletter_newslettercampaign_changelist' %}">
+            Newsletter campaigns
+        </a>
+
+        &rsaquo;
+
+        <a href="{{ change_url }}">
+            {{ campaign.title }}
+        </a>
+
+        &rsaquo;
+
+        Send test email
+
+    </div>
+
+{% endblock %}
+
+
+{% block content %}
+
+    <div class="newsletter-test-container">
+
+        <!-- ========================================= -->
+        <!-- CAMPAIGN SUMMARY                          -->
+        <!-- ========================================= -->
+
+        <div class="newsletter-test-summary">
+
+            <h2>Campaign information</h2>
+
+            <p>
+                <strong>Campaign:</strong>
+                {{ campaign.title }}
+            </p>
+
+            <p>
+                <strong>Subject:</strong>
+                {{ campaign.subject }}
+            </p>
+
+            <p>
+                <strong>Language:</strong>
+                {{ campaign.get_language_display }}
+            </p>
+
+            <p>
+                <strong>Status:</strong>
+                {{ campaign.get_status_display }}
+            </p>
+
+            {% if campaign.test_sent_at %}
+
+                <p>
+                    <strong>Last test sent to:</strong>
+                    {{ campaign.test_sent_to }}
+                </p>
+
+                <p>
+                    <strong>Last test sent at:</strong>
+                    {{ campaign.test_sent_at }}
+                </p>
+
+            {% endif %}
+
+        </div>
+
+        <!-- ========================================= -->
+        <!-- INFORMATION                               -->
+        <!-- ========================================= -->
+
+        <div class="newsletter-test-notice">
+
+            <strong>Test email only</strong>
+
+            <p>
+                This email will only be sent to the
+                recipient specified below.
+            </p>
+
+            <p>
+                No campaign will be sent to your
+                subscriber list.
+            </p>
+
+            <p>
+                The email subject will be prefixed
+                with [TEST].
+            </p>
+
+            <p>
+                The test email uses the last saved
+                version of this campaign.
+            </p>
+
+            <p>
+                The unsubscribe link is disabled
+                in test emails.
+            </p>
+
+        </div>
+
+        <!-- ========================================= -->
+        <!-- TEST EMAIL FORM                           -->
+        <!-- ========================================= -->
+
+        <form method="post">
+
+            {% csrf_token %}
+
+            {{ form.non_field_errors }}
+
+            <fieldset class="module aligned">
+
+                <h2>Recipient</h2>
+
+                <div class="form-row">
+
+                    {{ form.recipient_email.errors }}
+
+                    <div>
+
+                        {{ form.recipient_email.label_tag }}
+
+                        {{ form.recipient_email }}
+
+                        {% if form.recipient_email.help_text %}
+
+                            <div class="help">
+                                {{ form.recipient_email.help_text }}
+                            </div>
+
+                        {% endif %}
+
+                    </div>
+
+                </div>
+
+            </fieldset>
+
+            <div class="newsletter-test-actions">
+
+                <input
+                    type="submit"
+                    value="Send test email"
+                >
+
+                <a
+                    href="{{ change_url }}"
+                    class="newsletter-cancel-button"
+                >
+                    Cancel
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+
+{% endblock %}

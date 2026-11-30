@@ -1,0 +1,120 @@
+
+{% autoescape off %}
+==================================================
+RWANDAFITNESS
+FITNESS - HEALTH - COMMUNITY
+==================================================
+
+{% if language == "rw" %}
+Dukomeze kuba hafi. Dukomeze kugira imbaraga.
+{% elif language == "bi" %}
+Stay Connected. Stay Strong.
+Dukomeze kuba hafi. Dukomeze kugira imbaraga.
+{% else %}
+Stay Connected. Stay Strong.
+{% endif %}
+
+{{ subject }}
+
+--------------------------------------------------
+
+{{ content_text }}
+
+--------------------------------------------------
+
+{% if language == "rw" %}
+Sura RwandaFitness:
+{% elif language == "bi" %}
+Explore RwandaFitness / Sura RwandaFitness:
+{% else %}
+Explore RwandaFitness:
+{% endif %}
+
+{{ website_url }}
+
+{% if language == "rw" %}
+Komeza gukora imyitozo, ukomeze kugira intego.
+
+Ikipe ya RwandaFitness
+{% elif language == "bi" %}
+Stay active, stay motivated.
+Komeza gukora imyitozo, ukomeze kugira intego.
+
+The RwandaFitness Team
+Ikipe ya RwandaFitness
+{% else %}
+Stay active, stay motivated.
+
+The RwandaFitness Team
+{% endif %}
+
+==================================================
+
+RWANDAFITNESS
+
+{% if language == "rw" %}
+Urubuga rwa MUJECLA Studios inc.
+{% elif language == "bi" %}
+A MUJECLA Studios inc. platform
+Urubuga rwa MUJECLA Studios inc.
+{% else %}
+A MUJECLA Studios inc. platform
+{% endif %}
+
+{% if contact_email %}
+{% if language == "rw" %}
+Twandikire:
+{% elif language == "bi" %}
+Contact us / Twandikire:
+{% else %}
+Contact us:
+{% endif %}
+
+{{ contact_email }}
+{% endif %}
+
+{% if language == "rw" %}
+Wakiriye ubu butumwa kuko wiyandikishije kugira ngo
+ujye wakira amakuru ya RwandaFitness.
+{% elif language == "bi" %}
+You are receiving this email because you subscribed
+to the RwandaFitness newsletter.
+
+Wakiriye ubu butumwa kuko wiyandikishije kugira ngo
+ujye wakira amakuru ya RwandaFitness.
+{% else %}
+You are receiving this email because you subscribed
+to the RwandaFitness newsletter.
+{% endif %}
+
+{% if unsubscribe_url %}
+{% if language == "rw" %}
+Hagarika kwakira aya makuru:
+{% elif language == "bi" %}
+Unsubscribe from this newsletter:
+Hagarika kwakira aya makuru:
+{% else %}
+Unsubscribe from this newsletter:
+{% endif %}
+
+{{ unsubscribe_url }}
+{% endif %}
+
+--------------------------------------------------
+
+MUJECLA Studios inc.
+{{ company_address }}
+
+Copyright {{ current_year }} RwandaFitness.
+
+{% if language == "rw" %}
+Uburenganzira bwose burabitswe.
+{% elif language == "bi" %}
+All rights reserved.
+Uburenganzira bwose burabitswe.
+{% else %}
+All rights reserved.
+{% endif %}
+
+==================================================
+{% endautoescape %}
