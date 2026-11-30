@@ -14,8 +14,11 @@ import {notFound} from "next/navigation";
 import "../globals.css";
 
 import Navbar from "@/components/Navbar";
+import Newsletter from "@/components/Newsletter";
+
 import {Link} from "@/i18n/navigation";
 import {routing} from "@/i18n/routing";
+
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -26,6 +29,7 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
 });
+
 
 type LocaleParams = {
   locale: string;
@@ -40,11 +44,21 @@ type MetadataProps = {
   params: Promise<LocaleParams>;
 };
 
+
+// =========================================================
+// STATIC PARAMS
+// =========================================================
+
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({
     locale,
   }));
 }
+
+
+// =========================================================
+// METADATA
+// =========================================================
 
 export async function generateMetadata({
   params,
@@ -98,6 +112,11 @@ export async function generateMetadata({
   };
 }
 
+
+// =========================================================
+// LOCALE LAYOUT
+// =========================================================
+
 export default async function LocaleLayout({
   children,
   params,
@@ -123,11 +142,13 @@ export default async function LocaleLayout({
       <body className="min-h-screen bg-[#F3FAF6] text-[#17251E]">
         <NextIntlClientProvider messages={messages}>
           <div className="flex min-h-screen flex-col">
+
             {/* ==========================================
                 NAVBAR
             ========================================== */}
 
             <Navbar />
+
 
             {/* ==========================================
                 MAIN CONTENT
@@ -139,12 +160,21 @@ export default async function LocaleLayout({
               </div>
             </main>
 
+
+            {/* ==========================================
+                NEWSLETTER
+            ========================================== */}
+
+            <Newsletter />
+
+
             {/* ==========================================
                 FOOTER
             ========================================== */}
 
             <footer className="border-t border-[#00CFFF]/20 bg-[#075C38] text-white">
               <div className="mx-auto grid w-full max-w-7xl gap-10 px-6 py-12 sm:px-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-center lg:px-12">
+
                 {/* BRAND */}
 
                 <div className="max-w-xl">
@@ -154,7 +184,7 @@ export default async function LocaleLayout({
                     className="inline-flex flex-col items-center transition duration-300 hover:opacity-90 sm:items-start"
                   >
                     <Image
-                      src="/rwandafitness-logo.png"
+                      src="/logo-rwandafitness-v8.png"
                       alt="RwandaFitness"
                       width={320}
                       height={100}
@@ -175,6 +205,7 @@ export default async function LocaleLayout({
                     {t("footer.description")}
                   </p>
                 </div>
+
 
                 {/* FOOTER NAVIGATION */}
 
@@ -212,6 +243,7 @@ export default async function LocaleLayout({
                 </nav>
               </div>
 
+
               {/* ======================================
                   COPYRIGHT
               ====================================== */}
@@ -223,6 +255,7 @@ export default async function LocaleLayout({
                 })}
               </div>
             </footer>
+
           </div>
         </NextIntlClientProvider>
       </body>

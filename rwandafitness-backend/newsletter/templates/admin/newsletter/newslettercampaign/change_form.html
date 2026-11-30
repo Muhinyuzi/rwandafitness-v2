@@ -1,0 +1,39 @@
+{% extends "admin/change_form.html" %}
+
+{% block object-tools-items %}
+
+    {% if can_send_test and send_test_email_url %}
+
+        <li>
+            <a
+                href="{{ send_test_email_url }}"
+                style="
+                    background-color: #078DB2;
+                    color: #FFFFFF;
+                "
+            >
+                Send test email
+            </a>
+        </li>
+
+    {% endif %}
+
+    {% if can_prepare_campaign and prepare_campaign_url %}
+
+        <li>
+            <a
+                href="{{ prepare_campaign_url }}"
+                style="
+                    background-color: #075C38;
+                    color: #FFFFFF;
+                "
+            >
+                Prepare campaign
+            </a>
+        </li>
+
+    {% endif %}
+
+    {{ block.super }}
+
+{% endblock %}

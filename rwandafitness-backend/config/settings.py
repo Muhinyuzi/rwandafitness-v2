@@ -124,6 +124,7 @@ INSTALLED_APPS = [
     "reviews",
     "videos",
     "notifications",
+    "newsletter",
     "ai_content",
 ]
 
@@ -426,3 +427,50 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
 }
+
+# ==========================================================
+# NEWSLETTER CONFIGURATION
+# ==========================================================
+
+NEWSLETTER_FROM_EMAIL = os.getenv(
+    "NEWSLETTER_FROM_EMAIL",
+    DEFAULT_FROM_EMAIL,
+)
+
+NEWSLETTER_CONTACT_EMAIL = os.getenv(
+    "NEWSLETTER_CONTACT_EMAIL",
+    "",
+)
+
+NEWSLETTER_COMPANY_ADDRESS = os.getenv(
+    "NEWSLETTER_COMPANY_ADDRESS",
+    "",
+)
+
+NEWSLETTER_LOGO_URL = os.getenv(
+    "NEWSLETTER_LOGO_URL",
+    f"{FRONTEND_URL.rstrip('/')}/logo-rwandafitness-v8.png",
+)
+
+NEWSLETTER_MEDIA_BASE_URL = (
+    os.getenv("NEWSLETTER_MEDIA_BASE_URL", "").strip()
+    or FRONTEND_URL
+).rstrip("/")
+
+NEWSLETTER_SENDING_ENABLED = (
+    os.getenv(
+        "NEWSLETTER_SENDING_ENABLED",
+        "false",
+    ).strip().lower() == "true"
+)
+
+NEWSLETTER_STALE_DELIVERY_MINUTES = int(
+    os.getenv(
+        "NEWSLETTER_STALE_DELIVERY_MINUTES",
+        "30",
+    )
+)
+
+EMAIL_TIMEOUT = int(
+    os.getenv("EMAIL_TIMEOUT", "30")
+)

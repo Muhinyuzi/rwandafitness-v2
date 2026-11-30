@@ -839,6 +839,59 @@
       "description": "Updates about coaching requests and your RwandaFitness activity will appear here.",
       "dashboard": "Go to Dashboard"
     }
-  }
+  },
+
+  "Newsletter": {
+    "label": "RwandaFitness Newsletter",
+    "title": "Stay Connected. Stay Strong.",
+    "description": "Get the latest fitness articles, training videos, coaching tips and inspiring stories from Rwanda.",
+    "emailLabel": "Email address",
+    "placeholder": "Enter your email address",
+    "subscribe": "Subscribe",
+    "subscribing": "Subscribing...",
+    "privacy": "Free subscription. Unsubscribe anytime.",
+    "success": "Thank you! If confirmation is required, you will receive an email shortly.",
+    "errors": {
+      "emailRequired": "Please enter your email address.",
+      "invalidEmail": "Please enter a valid email address.",
+      "tooManyRequests": "Too many requests. Please try again later.",
+      "serviceUnavailable": "The newsletter service is temporarily unavailable. Please try again later.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+
+  "NewsletterConfirm": {
+    "label": "RwandaFitness Newsletter",
+    "title": "Confirm your subscription",
+    "description": "You're one step away from receiving the latest fitness articles, training videos and inspiring stories from RwandaFitness.",
+    "confirm": "Confirm my subscription",
+    "confirming": "Confirming...",
+    "successTitle": "Welcome to RwandaFitness!",
+    "successDescription": "Your subscription has been confirmed successfully. You are now part of the RwandaFitness community.",
+    "backHome": "Back to homepage",
+    "errors": {
+      "invalidToken": "This confirmation link is invalid or has already been used.",
+      "expiredToken": "Your confirmation link has expired. Please subscribe again.",
+      "tooManyRequests": "Too many requests. Please try again later.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  
+  "NewsletterUnsubscribe": {
+    "label": "RwandaFitness Newsletter",
+    "title": "Unsubscribe from our newsletter",
+    "description": "If you no longer wish to receive the RwandaFitness newsletter, click the button below to unsubscribe.",
+    "unsubscribe": "Unsubscribe",
+    "unsubscribing": "Unsubscribing...",
+    "successTitle": "You have been unsubscribed",
+    "successDescription": "Your subscription has been cancelled successfully. You will no longer receive the RwandaFitness newsletter.",
+    "resubscribeInfo": "You are always welcome to subscribe again whenever you wish.",
+    "backHome": "Back to homepage",
+    "errors": {
+      "invalidToken": "This unsubscribe link is invalid.",
+      "tooManyRequests": "Too many requests. Please try again later.",
+      "generic": "Something went wrong. Please try again."
+    }
+  }  
 
 }

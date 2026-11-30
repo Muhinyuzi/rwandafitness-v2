@@ -1,0 +1,714 @@
+
+<!DOCTYPE html>
+<html lang="{% if language == 'rw' %}rw{% else %}en{% endif %}">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <meta name="color-scheme" content="light">
+
+    <title>{{ subject }}</title>
+
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #F3FAF6;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        .newsletter-content {
+            color: #334155;
+            font-size: 16px;
+            line-height: 1.8;
+            overflow-wrap: break-word;
+        }
+
+        .newsletter-content h1,
+        .newsletter-content h2,
+        .newsletter-content h3 {
+            color: #003D24;
+            line-height: 1.4;
+        }
+
+        .newsletter-content p {
+            margin: 0 0 18px;
+        }
+
+        .newsletter-content a {
+            color: #067795;
+        }
+
+        .newsletter-content img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 6px;
+        }
+
+        .newsletter-content figure {
+            margin: 20px 0;
+        }
+
+        .newsletter-content blockquote {
+            border-left: 4px solid #078DB2;
+            padding-left: 16px;
+            margin: 20px 0;
+            color: #475569;
+        }
+
+        @media only screen and (max-width: 600px) {
+            .email-container {
+                width: 100% !important;
+            }
+
+            .mobile-padding {
+                padding: 24px 20px !important;
+            }
+
+            .hero-title {
+                font-size: 26px !important;
+            }
+        }
+    </style>
+</head>
+
+<body
+    style="
+        margin: 0;
+        padding: 0;
+        background-color: #F3FAF6;
+        font-family: Arial, Helvetica, sans-serif;
+        -webkit-text-size-adjust: 100%;
+    "
+>
+
+    <!-- ============================================= -->
+    <!-- EMAIL PREVIEW                                 -->
+    <!-- ============================================= -->
+
+    <div
+        style="
+            display: none;
+            font-size: 1px;
+            line-height: 1px;
+            max-height: 0;
+            max-width: 0;
+            opacity: 0;
+            overflow: hidden;
+            mso-hide: all;
+        "
+    >
+        {{ preview_text|default:subject }}
+    </div>
+
+    <!-- ============================================= -->
+    <!-- OUTER CONTAINER                               -->
+    <!-- ============================================= -->
+
+    <table
+        role="presentation"
+        width="100%"
+        cellspacing="0"
+        cellpadding="0"
+        border="0"
+        bgcolor="#F3FAF6"
+    >
+        <tr>
+            <td
+                align="center"
+                style="padding: 24px 10px;"
+            >
+
+                <table
+                    role="presentation"
+                    width="600"
+                    cellspacing="0"
+                    cellpadding="0"
+                    border="0"
+                    class="email-container"
+                    style="
+                        width: 100%;
+                        max-width: 600px;
+                        background-color: #FFFFFF;
+                        border-radius: 12px;
+                        overflow: hidden;
+                    "
+                >
+
+                    <!-- ============================= -->
+                    <!-- HEADER                        -->
+                    <!-- ============================= -->
+
+                    <tr>
+                        <td
+                            align="center"
+                            bgcolor="#075C38"
+                            style="
+                                padding: 32px 24px;
+                                background-color: #075C38;
+                            "
+                        >
+
+                            <a
+                                href="{{ website_url }}"
+                                style="text-decoration: none;"
+                            >
+                                <img
+                                    src="{{ logo_url }}"
+                                    alt="RwandaFitness"
+                                    width="220"
+                                    style="
+                                        display: block;
+                                        width: 220px;
+                                        max-width: 100%;
+                                        height: auto;
+                                        border: 0;
+                                        color: #FFD21A;
+                                        font-size: 24px;
+                                        font-weight: bold;
+                                    "
+                                >
+                            </a>
+
+                            <p
+                                style="
+                                    margin: 16px 0 0;
+                                    color: #FFFFFF;
+                                    font-size: 11px;
+                                    font-weight: bold;
+                                    letter-spacing: 2px;
+                                "
+                            >
+                                FITNESS &bull; HEALTH &bull; COMMUNITY
+                            </p>
+
+                        </td>
+                    </tr>
+
+                    <!-- ============================= -->
+                    <!-- HERO SECTION                  -->
+                    <!-- ============================= -->
+
+                    <tr>
+                        <td
+                            align="center"
+                            bgcolor="#078DB2"
+                            class="mobile-padding"
+                            style="
+                                padding: 36px 30px;
+                                background-color: #078DB2;
+                            "
+                        >
+
+                            <p
+                                style="
+                                    margin: 0 0 12px;
+                                    color: #FFD21A;
+                                    font-size: 12px;
+                                    font-weight: bold;
+                                    letter-spacing: 2px;
+                                "
+                            >
+                                RWANDAFITNESS NEWSLETTER
+                            </p>
+
+                            <h1
+                                class="hero-title"
+                                style="
+                                    margin: 0;
+                                    color: #FFFFFF;
+                                    font-size: 32px;
+                                    line-height: 1.3;
+                                    font-weight: bold;
+                                "
+                            >
+                                {% if language == "rw" %}
+
+                                    Dukomeze kuba hafi.
+                                    Dukomeze kugira imbaraga.
+
+                                {% else %}
+
+                                    Stay Connected.
+                                    Stay Strong.
+
+                                {% endif %}
+                            </h1>
+
+                            {% if language == "bi" %}
+
+                                <p
+                                    lang="rw"
+                                    style="
+                                        margin: 14px 0 0;
+                                        color: #FFFFFF;
+                                        font-size: 19px;
+                                        line-height: 1.5;
+                                        font-weight: bold;
+                                    "
+                                >
+                                    Dukomeze kuba hafi.
+                                    Dukomeze kugira imbaraga.
+                                </p>
+
+                            {% endif %}
+
+                        </td>
+                    </tr>
+
+                    <!-- ============================= -->
+                    <!-- NEWSLETTER CONTENT            -->
+                    <!-- ============================= -->
+
+                    <tr>
+                        <td
+                            class="mobile-padding"
+                            style="
+                                padding: 36px 32px;
+                                background-color: #FFFFFF;
+                            "
+                        >
+
+                            <div
+                                class="newsletter-content"
+                                style="
+                                    color: #334155;
+                                    font-size: 16px;
+                                    line-height: 1.8;
+                                "
+                            >
+                                {{ content_html|safe }}
+                            </div>
+
+                            <!-- ===================== -->
+                            <!-- CALL TO ACTION        -->
+                            <!-- ===================== -->
+
+                            <table
+                                role="presentation"
+                                cellspacing="0"
+                                cellpadding="0"
+                                border="0"
+                                align="center"
+                                style="margin: 32px auto;"
+                            >
+                                <tr>
+                                    <td
+                                        align="center"
+                                        bgcolor="#FFD21A"
+                                        style="
+                                            background-color: #FFD21A;
+                                            border-radius: 8px;
+                                        "
+                                    >
+                                        <a
+                                            href="{{ website_url }}"
+                                            style="
+                                                display: inline-block;
+                                                padding: 16px 30px;
+                                                color: #003D24;
+                                                font-size: 15px;
+                                                font-weight: bold;
+                                                text-decoration: none;
+                                                line-height: 1.5;
+                                            "
+                                        >
+                                            {% if language == "rw" %}
+
+                                                Sura RwandaFitness
+
+                                            {% elif language == "bi" %}
+
+                                                Explore RwandaFitness
+
+                                                <br>
+
+                                                <span
+                                                    lang="rw"
+                                                    style="
+                                                        font-size: 13px;
+                                                        font-weight: normal;
+                                                    "
+                                                >
+                                                    Sura RwandaFitness
+                                                </span>
+
+                                            {% else %}
+
+                                                Explore RwandaFitness
+
+                                            {% endif %}
+                                        </a>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- ===================== -->
+                            <!-- SIGNATURE             -->
+                            <!-- ===================== -->
+
+                            <div
+                                style="
+                                    border-top: 1px solid #E2E8F0;
+                                    padding-top: 24px;
+                                "
+                            >
+
+                                <p
+                                    style="
+                                        margin: 0 0 8px;
+                                        color: #475569;
+                                        font-size: 14px;
+                                        line-height: 1.6;
+                                    "
+                                >
+                                    {% if language == "rw" %}
+
+                                        Komeza gukora imyitozo,
+                                        ukomeze kugira intego.
+
+                                    {% else %}
+
+                                        Stay active, stay motivated.
+
+                                    {% endif %}
+                                </p>
+
+                                {% if language == "bi" %}
+
+                                    <p
+                                        lang="rw"
+                                        style="
+                                            margin: 0 0 8px;
+                                            color: #475569;
+                                            font-size: 14px;
+                                            line-height: 1.6;
+                                        "
+                                    >
+                                        Komeza gukora imyitozo,
+                                        ukomeze kugira intego.
+                                    </p>
+
+                                {% endif %}
+
+                                <p
+                                    style="
+                                        margin: 0;
+                                        color: #075C38;
+                                        font-size: 15px;
+                                        font-weight: bold;
+                                        line-height: 1.6;
+                                    "
+                                >
+                                    {% if language == "rw" %}
+
+                                        Ikipe ya RwandaFitness
+
+                                    {% elif language == "bi" %}
+
+                                        The RwandaFitness Team
+
+                                        <br>
+
+                                        <span lang="rw">
+                                            Ikipe ya RwandaFitness
+                                        </span>
+
+                                    {% else %}
+
+                                        The RwandaFitness Team
+
+                                    {% endif %}
+                                </p>
+
+                            </div>
+
+                        </td>
+                    </tr>
+
+                    <!-- ============================= -->
+                    <!-- FOOTER                        -->
+                    <!-- ============================= -->
+
+                    <tr>
+                        <td
+                            align="center"
+                            bgcolor="#075C38"
+                            class="mobile-padding"
+                            style="
+                                padding: 32px 24px;
+                                background-color: #075C38;
+                            "
+                        >
+
+                            <p
+                                style="
+                                    margin: 0 0 8px;
+                                    color: #FFD21A;
+                                    font-size: 20px;
+                                    font-weight: bold;
+                                "
+                            >
+                                RwandaFitness
+                            </p>
+
+                            <p
+                                style="
+                                    margin: 0 0 18px;
+                                    color: #FFFFFF;
+                                    font-size: 12px;
+                                    line-height: 1.7;
+                                "
+                            >
+                                {% if language == "rw" %}
+
+                                    Urubuga rwa MUJECLA Studios inc.
+
+                                {% elif language == "bi" %}
+
+                                    A MUJECLA Studios inc. platform
+
+                                    <br>
+
+                                    <span lang="rw">
+                                        Urubuga rwa MUJECLA Studios inc.
+                                    </span>
+
+                                {% else %}
+
+                                    A MUJECLA Studios inc. platform
+
+                                {% endif %}
+                            </p>
+
+                            <!-- WEBSITE AND CONTACT -->
+
+                            <p
+                                style="
+                                    margin: 0 0 20px;
+                                    font-size: 13px;
+                                    line-height: 1.8;
+                                "
+                            >
+
+                                <a
+                                    href="{{ website_url }}"
+                                    style="
+                                        color: #FFD21A;
+                                        text-decoration: underline;
+                                    "
+                                >
+                                    {% if language == "rw" %}
+
+                                        Urubuga
+
+                                    {% elif language == "bi" %}
+
+                                        Website /
+                                        <span lang="rw">Urubuga</span>
+
+                                    {% else %}
+
+                                        Website
+
+                                    {% endif %}
+                                </a>
+
+                                {% if contact_email %}
+
+                                    &nbsp;&nbsp;|&nbsp;&nbsp;
+
+                                    <a
+                                        href="mailto:{{ contact_email }}"
+                                        style="
+                                            color: #FFD21A;
+                                            text-decoration: underline;
+                                        "
+                                    >
+                                        {% if language == "rw" %}
+
+                                            Twandikire
+
+                                        {% elif language == "bi" %}
+
+                                            Contact Us /
+                                            <span lang="rw">
+                                                Twandikire
+                                            </span>
+
+                                        {% else %}
+
+                                            Contact Us
+
+                                        {% endif %}
+                                    </a>
+
+                                {% endif %}
+
+                            </p>
+
+                            <!-- SUBSCRIPTION INFORMATION -->
+
+                            <p
+                                style="
+                                    margin: 0 0 16px;
+                                    color: #E2F3E9;
+                                    font-size: 12px;
+                                    line-height: 1.8;
+                                "
+                            >
+                                {% if language == "rw" %}
+
+                                    Wakiriye ubu butumwa kuko
+                                    wiyandikishije kugira ngo
+                                    ujye wakira amakuru ya
+                                    RwandaFitness.
+
+                                {% else %}
+
+                                    You are receiving this email
+                                    because you subscribed to
+                                    the RwandaFitness newsletter.
+
+                                {% endif %}
+                            </p>
+
+                            {% if language == "bi" %}
+
+                                <p
+                                    lang="rw"
+                                    style="
+                                        margin: 0 0 16px;
+                                        color: #E2F3E9;
+                                        font-size: 12px;
+                                        line-height: 1.8;
+                                    "
+                                >
+                                    Wakiriye ubu butumwa kuko
+                                    wiyandikishije kugira ngo
+                                    ujye wakira amakuru ya
+                                    RwandaFitness.
+                                </p>
+
+                            {% endif %}
+
+                            <!-- UNSUBSCRIBE LINK -->
+
+                            {% if unsubscribe_url %}
+
+                                <p
+                                    style="
+                                        margin: 0 0 20px;
+                                        font-size: 13px;
+                                        line-height: 1.8;
+                                    "
+                                >
+                                    <a
+                                        href="{{ unsubscribe_url }}"
+                                        style="
+                                            color: #FFD21A;
+                                            font-weight: bold;
+                                            text-decoration: underline;
+                                        "
+                                    >
+                                        {% if language == "rw" %}
+
+                                            Hagarika kwakira
+                                            aya makuru
+
+                                        {% elif language == "bi" %}
+
+                                            Unsubscribe from
+                                            this newsletter
+
+                                            <br>
+
+                                            <span lang="rw">
+                                                Hagarika kwakira
+                                                aya makuru
+                                            </span>
+
+                                        {% else %}
+
+                                            Unsubscribe from
+                                            this newsletter
+
+                                        {% endif %}
+                                    </a>
+                                </p>
+
+                            {% endif %}
+
+                            <!-- COMPANY INFORMATION -->
+
+                            <p
+                                style="
+                                    margin: 0 0 6px;
+                                    color: #E2F3E9;
+                                    font-size: 11px;
+                                    line-height: 1.7;
+                                "
+                            >
+                                MUJECLA Studios inc.
+                            </p>
+
+                            <p
+                                style="
+                                    margin: 0 0 12px;
+                                    color: #E2F3E9;
+                                    font-size: 11px;
+                                    line-height: 1.7;
+                                "
+                            >
+                                {{ company_address }}
+                            </p>
+
+                            <!-- COPYRIGHT -->
+
+                            <p
+                                style="
+                                    margin: 0;
+                                    color: #E2F3E9;
+                                    font-size: 11px;
+                                    line-height: 1.7;
+                                "
+                            >
+                                &copy; {{ current_year }}
+                                RwandaFitness.
+
+                                {% if language == "rw" %}
+
+                                    Uburenganzira bwose burabitswe.
+
+                                {% elif language == "bi" %}
+
+                                    All rights reserved.
+
+                                    <br>
+
+                                    <span lang="rw">
+                                        Uburenganzira bwose burabitswe.
+                                    </span>
+
+                                {% else %}
+
+                                    All rights reserved.
+
+                                {% endif %}
+                            </p>
+
+                        </td>
+                    </tr>
+
+                </table>
+
+            </td>
+        </tr>
+    </table>
+
+</body>
+</html>

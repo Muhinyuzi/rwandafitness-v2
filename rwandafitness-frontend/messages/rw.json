@@ -841,7 +841,60 @@
       "description": "Amakuru ajyanye na coaching requests n'ibindi bikorwa byawe kuri RwandaFitness azajya agaragara hano.",
       "dashboard": "Jya kuri Dashboard"
     }
-  }
+  },
+
+  "Newsletter": {
+    "label": "Amakuru ya RwandaFitness",
+    "title": "Komeza kumenya amakuru. Komeza gukomera.",
+    "description": "Akira inkuru nshya, amashusho y'imyitozo ngororamubiri, inama z'abatoza n'inkuru zitera imbaraga zo mu Rwanda.",
+    "emailLabel": "Imeyili",
+    "placeholder": "Andika imeyili yawe",
+    "subscribe": "Iyandikishe",
+    "subscribing": "Turimo kukwandikisha...",
+    "privacy": "Kwiyandikisha ni ubuntu. Ushobora guhagarika kwakira amakuru igihe cyose.",
+    "success": "Murakoze! Niba bisaba kwemeza ko mwiyandikishije, murakira ubutumwa kuri imeyili yanyu.",
+    "errors": {
+      "emailRequired": "Andika imeyili yawe.",
+      "invalidEmail": "Andika imeyili ikoze neza.",
+      "tooManyRequests": "Woherereje ubusabe bwinshi. Ongera ugerageze nyuma.",
+      "serviceUnavailable": "Serivisi ntiri gukora muri aka kanya. Ongera ugerageze nyuma.",
+      "generic": "Habaye ikibazo. Ongera ugerageze."
+    }
+  },
+  
+  "NewsletterConfirm": {
+    "label": "Amakuru ya RwandaFitness",
+    "title": "Emeza ko wiyandikishije",
+    "description": "Hasigaye intambwe imwe gusa kugira ngo utangire kwakira inkuru nshya, amashusho y'imyitozo n'inkuru zitera imbaraga za RwandaFitness.",
+    "confirm": "Emeza ko niyandikishije",
+    "confirming": "Turimo kwemeza...",
+    "successTitle": "Ikaze muri RwandaFitness!",
+    "successDescription": "Kwiyandikisha kwawe byemejwe. Ubu uri umwe mu bagize umuryango wa RwandaFitness.",
+    "backHome": "Subira ku rupapuro rw'ibanze",
+    "errors": {
+      "invalidToken": "Iyi link ntabwo ikora cyangwa yarakoreshejwe.",
+      "expiredToken": "Igihe cyo gukoresha iyi link cyarangiye. Ongera wiyandikishe.",
+      "tooManyRequests": "Woherereje ubusabe bwinshi. Ongera ugerageze nyuma.",
+      "generic": "Habaye ikibazo. Ongera ugerageze."
+    }
+  },
+  
+  "NewsletterUnsubscribe": {
+    "label": "Amakuru ya RwandaFitness",
+    "title": "Hagarika kwakira amakuru yacu",
+    "description": "Niba utagishaka kwakira amakuru ya RwandaFitness, kanda kuri buto iri hasi.",
+    "unsubscribe": "Hagarika kwakira amakuru",
+    "unsubscribing": "Turi guhagarika...",
+    "successTitle": "Ntuzongera kwakira amakuru",
+    "successDescription": "Guhagarika kwakira amakuru byagenze neza. Ntuzongera kohererezwa amakuru ya RwandaFitness.",
+    "resubscribeInfo": "Ushobora kongera kwiyandikisha igihe cyose ubishakiye.",
+    "backHome": "Subira ku rupapuro rw'ibanze",
+    "errors": {
+      "invalidToken": "Iyi link ntabwo ikora.",
+      "tooManyRequests": "Woherereje ubusabe bwinshi. Ongera ugerageze nyuma.",
+      "generic": "Habaye ikibazo. Ongera ugerageze."
+    }
+  } 
 
 
 }
