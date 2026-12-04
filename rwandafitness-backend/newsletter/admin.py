@@ -1,3 +1,6 @@
+import logging
+
+from django.conf import settings
 from django.contrib import admin, messages
 from django.contrib.admin.utils import unquote
 from django.core.exceptions import PermissionDenied
@@ -18,6 +21,8 @@ from .models import (
 
 from .forms import (
     SendTestEmailForm,
+    SendNowForm,
+    ScheduleCampaignForm,
     NewsletterCampaignForm,
 )
 
@@ -25,10 +30,15 @@ from .campaign_services import (
     CampaignError,
     send_test_email,
     prepare_campaign,
+    authorize_campaign,
     sanitize_campaign_html,
 )
 
 from .services import NewsletterEmailError
+from .tasks import enqueue_newsletter_campaign
+
+
+logger = logging.getLogger(__name__)
 
 
 # ==========================================================
@@ -301,6 +311,10 @@ class NewsletterCampaignAdmin(admin.ModelAdmin):
         "delivery_success_rate",
         "test_sent_at",
         "test_sent_to",
+        "scheduled_at",
+        "authorized_at",
+        "authorized_by",
+        "queued_at",
         "started_at",
         "completed_at",
         "created_at",
@@ -355,6 +369,9 @@ class NewsletterCampaignAdmin(admin.ModelAdmin):
             {
                 "fields": (
                     "scheduled_at",
+                    "authorized_at",
+                    "authorized_by",
+                    "queued_at",
                     "started_at",
                     "completed_at",
                 ),
@@ -427,6 +444,19 @@ class NewsletterCampaignAdmin(admin.ModelAdmin):
                 name=(
                     "newsletter_newslettercampaign_prepare"
                 ),
+            ),
+        ]
+
+        custom_urls += [
+            path(
+                "<path:object_id>/send-now/",
+                self.admin_site.admin_view(self.send_now_view),
+                name="newsletter_newslettercampaign_send_now",
+            ),
+            path(
+                "<path:object_id>/schedule-campaign/",
+                self.admin_site.admin_view(self.schedule_campaign_view),
+                name="newsletter_newslettercampaign_schedule",
             ),
         ]
 
@@ -703,6 +733,105 @@ class NewsletterCampaignAdmin(admin.ModelAdmin):
     # CHANGE FORM CONTEXT
     # ==================================================
 
+    def send_now_view(self, request, object_id):
+        return self.authorize_sending_view(
+            request, object_id, scheduled=False,
+        )
+
+    def schedule_campaign_view(self, request, object_id):
+        return self.authorize_sending_view(
+            request, object_id, scheduled=True,
+        )
+
+    def authorize_sending_view(self, request, object_id, *, scheduled):
+        campaign = self.get_object(request, unquote(object_id))
+        if campaign is None:
+            raise Http404("Newsletter campaign not found.")
+
+        # Content remains read-only; check underlying permission.
+        if not super().has_change_permission(request, campaign):
+            raise PermissionDenied
+
+        request.current_app = self.admin_site.name
+        change_url = self.get_campaign_change_url(campaign)
+
+        if not campaign.can_authorize_sending:
+            self.message_user(
+                request,
+                "This campaign cannot be authorized for sending.",
+                level=messages.WARNING,
+            )
+            return redirect(change_url)
+
+        form_class = ScheduleCampaignForm if scheduled else SendNowForm
+        form = form_class(
+            request.POST if request.method == "POST" else None,
+            campaign=campaign,
+        )
+
+        if request.method == "POST" and form.is_valid():
+            # Do not store a latent authorization while sending is disabled.
+            if not getattr(settings, "NEWSLETTER_SENDING_ENABLED", False):
+                form.add_error(None, "Newsletter sending is disabled.")
+            else:
+                try:
+                    with transaction.atomic():
+                        campaign = authorize_campaign(
+                            campaign=campaign,
+                            authorized_by=request.user,
+                            scheduled_at=(
+                                form.cleaned_data["scheduled_at"]
+                                if scheduled else None
+                            ),
+                        )
+                        if not scheduled:
+                            transaction.on_commit(
+                                lambda pk=campaign.pk: self.enqueue_authorized_campaign(pk)
+                            )
+                except CampaignError as exc:
+                    form.add_error(None, str(exc))
+                else:
+                    self.message_user(
+                        request,
+                        "Campaign authorized. "
+                        + ("The dispatcher will process it when due."
+                           if scheduled else
+                           "The dispatcher will reconcile any missing queue job."),
+                        level=messages.SUCCESS,
+                    )
+                    return redirect(change_url)
+
+        context = {
+            **self.admin_site.each_context(request),
+            "title": "Schedule campaign" if scheduled else "Send now",
+            "opts": self.model._meta,
+            "original": campaign,
+            "campaign": campaign,
+            "form": form,
+            "scheduled": scheduled,
+            "pending_count": campaign.pending_count,
+            "change_url": change_url,
+            "sending_enabled": getattr(settings, "NEWSLETTER_SENDING_ENABLED", False),
+            "has_view_permission": self.has_view_permission(request, campaign),
+            "has_change_permission": True,
+        }
+        return TemplateResponse(
+            request,
+            "admin/newsletter/newslettercampaign/authorize_campaign.html",
+            context,
+        )
+
+    @staticmethod
+    def enqueue_authorized_campaign(campaign_id):
+        try:
+            enqueue_newsletter_campaign(campaign_id)
+        except Exception:
+            # Authorization is already committed. The dispatcher can recover.
+            logger.exception(
+                "Immediate newsletter enqueue failed: campaign_id=%s",
+                campaign_id,
+            )
+
     def change_view(
         self,
         request,
@@ -752,6 +881,28 @@ class NewsletterCampaignAdmin(admin.ModelAdmin):
         if can_prepare_campaign:
             extra_context["prepare_campaign_url"] = reverse(
                 "admin:newsletter_newslettercampaign_prepare",
+                args=[campaign.pk],
+                current_app=self.admin_site.name,
+            )
+
+        can_authorize = bool(
+            campaign
+            and campaign.can_authorize_sending
+            and super().has_change_permission(request, campaign)
+        )
+        extra_context["can_send_now"] = can_authorize
+        extra_context["can_schedule_campaign"] = can_authorize
+        extra_context["sending_enabled"] = getattr(
+            settings, "NEWSLETTER_SENDING_ENABLED", False,
+        )
+        if can_authorize:
+            extra_context["send_now_url"] = reverse(
+                "admin:newsletter_newslettercampaign_send_now",
+                args=[campaign.pk],
+                current_app=self.admin_site.name,
+            )
+            extra_context["schedule_campaign_url"] = reverse(
+                "admin:newsletter_newslettercampaign_schedule",
                 args=[campaign.pk],
                 current_app=self.admin_site.name,
             )
@@ -948,7 +1099,6 @@ class NewsletterCampaignAdmin(admin.ModelAdmin):
             "language",
             "audience",
             "content",
-            "scheduled_at",
         }
 
         with transaction.atomic():
@@ -1098,7 +1248,6 @@ class NewsletterCampaignAdmin(admin.ModelAdmin):
                 "selected_subscribers",
                 "content",
                 "content_preview",
-                "scheduled_at",
             )
 
         return fields

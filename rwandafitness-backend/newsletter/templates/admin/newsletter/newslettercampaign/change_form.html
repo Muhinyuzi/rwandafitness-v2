@@ -1,3 +1,4 @@
+
 {% extends "admin/change_form.html" %}
 
 {% block object-tools-items %}
@@ -31,6 +32,57 @@
                 Prepare campaign
             </a>
         </li>
+
+    {% endif %}
+
+    {% if can_send_now and send_now_url %}
+
+        <li>
+            <a
+                href="{{ send_now_url }}"
+                style="
+                    background-color: #075C38;
+                    color: #FFFFFF;
+                "
+            >
+                Send now
+            </a>
+        </li>
+
+    {% endif %}
+
+    {% if can_schedule_campaign and schedule_campaign_url %}
+
+        <li>
+            <a
+                href="{{ schedule_campaign_url }}"
+                style="
+                    background-color: #FFD21A;
+                    color: #075C38;
+                "
+            >
+                Schedule campaign
+            </a>
+        </li>
+
+    {% endif %}
+
+    {{ block.super }}
+
+{% endblock %}
+
+
+{% block content %}
+
+    {% if can_send_now and not sending_enabled %}
+
+        <ul class="messagelist">
+            <li class="warning">
+                Newsletter sending is currently disabled.
+                Campaigns cannot be authorized until
+                newsletter sending is enabled.
+            </li>
+        </ul>
 
     {% endif %}
 

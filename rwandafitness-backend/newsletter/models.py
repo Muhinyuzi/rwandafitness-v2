@@ -1,6 +1,7 @@
 
 import uuid
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import models
 from django.db.models import Exists, OuterRef
@@ -239,6 +240,7 @@ class NewsletterCampaign(models.Model):
     class Status(models.TextChoices):
         DRAFT = "draft", "Draft"
         READY = "ready", "Ready"
+        QUEUED = "queued", "Queued"
         SENDING = "sending", "Sending"
         SENT = "sent", "Sent"
         PARTIAL = "partial", "Partially sent"
@@ -352,6 +354,40 @@ class NewsletterCampaign(models.Model):
     )
 
     # ==================================================
+    # SENDING AUTHORIZATION
+    # ==================================================
+
+    authorized_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+        help_text=(
+            "Date and time when sending was explicitly "
+            "authorized."
+        ),
+    )
+
+    authorized_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name="authorized_newsletter_campaigns",
+        help_text="User who authorized the campaign sending.",
+    )
+
+    queued_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+        help_text=(
+            "Date and time when the campaign was placed "
+            "in the sending queue."
+        ),
+    )
+
+    # ==================================================
     # SCHEDULING
     # ==================================================
 
@@ -423,7 +459,7 @@ class NewsletterCampaign(models.Model):
         return f"{self.title} ({self.get_language_display()})"
 
     # ==================================================
-    # PROPERTIES
+    # CAMPAIGN PROPERTIES
     # ==================================================
 
     @property
@@ -438,6 +474,43 @@ class NewsletterCampaign(models.Model):
             self.Status.FAILED,
             self.Status.CANCELED,
         ]
+
+    # ==================================================
+    # AUTHORIZATION PROPERTIES
+    # ==================================================
+
+    @property
+    def is_authorized(self):
+        return self.authorized_at is not None
+
+    @property
+    def can_authorize_sending(self):
+        return (
+            self.pk is not None
+            and self.status == self.Status.READY
+            and not self.is_authorized
+            and self.pending_count > 0
+        )
+
+    @property
+    def is_due_for_sending(self):
+        if not self.is_authorized:
+            return False
+
+        if self.status not in [
+            self.Status.QUEUED,
+            self.Status.SENDING,
+        ]:
+            return False
+
+        return (
+            self.scheduled_at is None
+            or self.scheduled_at <= timezone.now()
+        )
+
+    # ==================================================
+    # LANGUAGE PROPERTIES
+    # ==================================================
 
     @property
     def is_bilingual(self):
@@ -455,6 +528,10 @@ class NewsletterCampaign(models.Model):
             return (self.language,)
 
         return ()
+
+    # ==================================================
+    # DELIVERY STATISTICS
+    # ==================================================
 
     @property
     def total_recipients(self):

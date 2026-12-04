@@ -1,3 +1,4 @@
+
 from __future__ import annotations
 
 import logging
@@ -16,6 +17,8 @@ from newsletter.delivery_services import (
     recover_stale_deliveries,
 )
 
+from newsletter.tasks import get_dispatchable_campaigns
+
 
 logger = logging.getLogger(__name__)
 
@@ -23,8 +26,10 @@ logger = logging.getLogger(__name__)
 class Command(BaseCommand):
 
     help = (
-        "Process ready and ongoing newsletter campaigns "
-        "or recover interrupted deliveries."
+        "Manually process authorized newsletter campaigns "
+        "or recover interrupted deliveries. "
+        "All newsletter workers must be stopped "
+        "before executing a non-dry-run operation."
     )
 
     # ======================================================
@@ -37,7 +42,7 @@ class Command(BaseCommand):
             "--campaign-id",
             type=int,
             default=None,
-            help="Process a specific newsletter campaign.",
+            help="Process a specific authorized newsletter campaign.",
         )
 
         parser.add_argument(
@@ -69,7 +74,10 @@ class Command(BaseCommand):
         parser.add_argument(
             "--workers-stopped",
             action="store_true",
-            help="Confirm that all newsletter sending workers are stopped.",
+            help=(
+                "Confirm that all newsletter sending workers "
+                "and other manual sending processes are stopped."
+            ),
         )
 
     # ======================================================
@@ -100,9 +108,13 @@ class Command(BaseCommand):
                 "Max campaigns must be greater than zero."
             )
 
-        if workers_stopped and not recover_stale:
+        # Manual operations must not run concurrently
+        # with Procrastinate newsletter workers.
+        if not dry_run and not workers_stopped:
             raise CommandError(
-                "--workers-stopped requires --recover-stale."
+                "Stop all newsletter sending workers "
+                "and other manual sending processes first, "
+                "then provide --workers-stopped."
             )
 
         # Recovery mode is completely separate from sending.
@@ -116,7 +128,7 @@ class Command(BaseCommand):
 
             return
 
-        # Standard newsletter processing.
+        # Standard manual newsletter processing.
         self.handle_sending(
             campaign_id=campaign_id,
             batch_size=batch_size,
@@ -232,6 +244,138 @@ class Command(BaseCommand):
             )
 
     # ======================================================
+    # DISPLAY CAMPAIGN INFORMATION
+    # ======================================================
+
+    def display_campaign(
+        self,
+        campaign: NewsletterCampaign,
+    ):
+
+        self.stdout.write(
+            f"Campaign #{campaign.pk} | "
+            f"{campaign.title}"
+        )
+
+        self.stdout.write(
+            f"Status: {campaign.get_status_display()}"
+        )
+
+        self.stdout.write(
+            f"Authorized: "
+            f"{'Yes' if campaign.is_authorized else 'No'}"
+        )
+
+        if campaign.authorized_at:
+
+            authorized_at = timezone.localtime(
+                campaign.authorized_at,
+            )
+
+            self.stdout.write(
+                "Authorized at: "
+                f"{authorized_at:%Y-%m-%d %H:%M:%S %Z}"
+            )
+
+        if campaign.authorized_by_id:
+
+            self.stdout.write(
+                f"Authorized by user ID: "
+                f"{campaign.authorized_by_id}"
+            )
+
+        if campaign.scheduled_at:
+
+            scheduled_at = timezone.localtime(
+                campaign.scheduled_at,
+            )
+
+            self.stdout.write(
+                "Scheduled at: "
+                f"{scheduled_at:%Y-%m-%d %H:%M:%S %Z}"
+            )
+
+        else:
+
+            self.stdout.write(
+                "Scheduled at: Immediate"
+            )
+
+        self.stdout.write(
+            f"Pending: {campaign.pending_count}"
+        )
+
+    # ======================================================
+    # EXPLAIN INELIGIBLE CAMPAIGN
+    # ======================================================
+
+    def explain_ineligible_campaign(
+        self,
+        campaign_id: int,
+    ):
+
+        campaign = (
+            NewsletterCampaign.objects
+            .filter(pk=campaign_id)
+            .first()
+        )
+
+        if campaign is None:
+
+            raise CommandError(
+                f"Campaign #{campaign_id} does not exist."
+            )
+
+        self.display_campaign(campaign)
+
+        if not campaign.is_authorized:
+
+            self.stdout.write(
+                self.style.WARNING(
+                    "Campaign sending has not been authorized."
+                )
+            )
+
+        elif campaign.is_finished:
+
+            self.stdout.write(
+                self.style.WARNING(
+                    "This campaign has already finished."
+                )
+            )
+
+        elif campaign.status not in [
+            NewsletterCampaign.Status.QUEUED,
+            NewsletterCampaign.Status.SENDING,
+        ]:
+
+            self.stdout.write(
+                self.style.WARNING(
+                    "Campaign status does not allow processing."
+                )
+            )
+
+        elif (
+            campaign.scheduled_at
+            and campaign.scheduled_at > timezone.now()
+        ):
+
+            self.stdout.write(
+                self.style.WARNING(
+                    "The campaign is not scheduled to start yet."
+                )
+            )
+
+        else:
+
+            self.stdout.write(
+                self.style.WARNING(
+                    "No dispatchable deliveries are available. "
+                    "Check pending and interrupted deliveries."
+                )
+            )
+
+    # ======================================================
     # STANDARD SENDING MODE
     # ======================================================
 
@@ -244,32 +388,9 @@ class Command(BaseCommand):
         dry_run: bool,
     ):
 
-        now = timezone.now()
-
-        campaigns = NewsletterCampaign.objects.filter(
-
-            Q(
-                status=NewsletterCampaign.Status.SENDING
-            )
-
-            |
-
-            (
-                Q(
-                    status=NewsletterCampaign.Status.READY
-                )
-
-                &
-
-                (
-                    Q(scheduled_at__isnull=True)
-
-                    |
-
-                    Q(scheduled_at__lte=now)
-                )
-            )
-        )
+        # Reuse the same campaign selection rules
+        # as the Procrastinate dispatcher.
+        campaigns = get_dispatchable_campaigns()
 
         if campaign_id is not None:
 
@@ -278,11 +399,17 @@ class Command(BaseCommand):
             )
 
         campaigns = list(
-            campaigns.order_by(
-                "created_at",
-                "pk",
-            )[:max_campaigns]
+            campaigns[:max_campaigns]
         )
+
+        if dry_run:
+
+            self.stdout.write(
+                self.style.WARNING(
+                    "DRY RUN: no emails will be sent "
+                    "and no database changes will be made."
+                )
+            )
 
         if not campaigns:
 
@@ -291,6 +418,12 @@ class Command(BaseCommand):
                     "No eligible newsletter campaigns found."
                 )
             )
+
+            if campaign_id is not None:
+
+                self.explain_ineligible_campaign(
+                    campaign_id,
+                )
 
             return
 
@@ -304,20 +437,29 @@ class Command(BaseCommand):
 
         if dry_run:
 
-            self.stdout.write(
-                self.style.WARNING(
-                    "DRY RUN: no emails will be sent."
-                )
-            )
-
             for campaign in campaigns:
 
-                self.stdout.write(
-                    f"Campaign #{campaign.pk} | "
-                    f"{campaign.title} | "
-                    f"Status: {campaign.get_status_display()} | "
-                    f"Pending: {campaign.pending_count}"
+                self.stdout.write("-" * 50)
+
+                self.display_campaign(campaign)
+
+                recipients_to_process = min(
+                    campaign.pending_count,
+                    batch_size,
                 )
+
+                self.stdout.write(
+                    "Recipients in this batch: "
+                    f"{recipients_to_process}"
+                )
+
+            self.stdout.write("-" * 50)
+
+            self.stdout.write(
+                self.style.SUCCESS(
+                    "Newsletter simulation completed."
+                )
+            )
 
             return
 
@@ -335,6 +477,12 @@ class Command(BaseCommand):
                 str(exc)
             ) from exc
 
+        self.stdout.write(
+            self.style.WARNING(
+                "MANUAL NEWSLETTER PROCESSING MODE"
+            )
+        )
+
         processed_count = 0
         error_count = 0
 
@@ -343,6 +491,8 @@ class Command(BaseCommand):
         # ==================================================
 
         for campaign in campaigns:
+
+            self.stdout.write("-" * 50)
 
             self.stdout.write(
                 f"Processing campaign #{campaign.pk}: "
@@ -418,6 +568,16 @@ class Command(BaseCommand):
             self.stdout.write(
                 f"Uncertain: {result.uncertain_count}"
             )
+
+            if result.pending_count:
+
+                self.stdout.write(
+                    self.style.WARNING(
+                        "Pending deliveries remain. "
+                        "Run another manual batch or resume "
+                        "the Procrastinate worker."
+                    )
+                )
 
         # ==================================================
         # SUMMARY

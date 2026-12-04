@@ -1,0 +1,381 @@
+
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls static %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link
+        rel="stylesheet"
+        href="{% static 'admin/css/forms.css' %}"
+    >
+{% endblock %}
+
+
+{% block breadcrumbs %}
+
+<div class="breadcrumbs">
+
+    <a href="{% url 'admin:index' %}">
+        Home
+    </a>
+
+    &rsaquo;
+
+    <a href="{% url 'admin:app_list' app_label=opts.app_label %}">
+        {{ opts.app_config.verbose_name }}
+    </a>
+
+    &rsaquo;
+
+    <a href="{% url opts|admin_urlname:'changelist' %}">
+        Newsletter campaigns
+    </a>
+
+    &rsaquo;
+
+    <a href="{{ change_url }}">
+        {{ campaign.title }}
+    </a>
+
+    &rsaquo;
+
+    {{ title }}
+
+</div>
+
+{% endblock %}
+
+
+{% block content %}
+
+<div id="content-main">
+
+    <!-- ============================================== -->
+    <!-- SENDING DISABLED                               -->
+    <!-- ============================================== -->
+
+    {% if not sending_enabled %}
+
+        <ul class="messagelist">
+
+            <li class="warning">
+                Newsletter sending is currently disabled.
+                You cannot authorize this campaign.
+            </li>
+
+        </ul>
+
+    {% endif %}
+
+
+    <!-- ============================================== -->
+    <!-- CAMPAIGN INFORMATION                           -->
+    <!-- ============================================== -->
+
+    <fieldset class="module aligned">
+
+        <h2>Campaign information</h2>
+
+        <div class="form-row">
+
+            <div>
+                <label>Campaign:</label>
+
+                <div class="readonly">
+                    {{ campaign.title }}
+                </div>
+            </div>
+
+        </div>
+
+        <div class="form-row">
+
+            <div>
+                <label>Subject:</label>
+
+                <div class="readonly">
+                    {{ campaign.subject }}
+                </div>
+            </div>
+
+        </div>
+
+        <div class="form-row">
+
+            <div>
+                <label>Language:</label>
+
+                <div class="readonly">
+                    {{ campaign.get_language_display }}
+                </div>
+            </div>
+
+        </div>
+
+        <div class="form-row">
+
+            <div>
+                <label>Audience:</label>
+
+                <div class="readonly">
+                    {{ campaign.get_audience_display }}
+                </div>
+            </div>
+
+        </div>
+
+        <div class="form-row">
+
+            <div>
+                <label>Status:</label>
+
+                <div class="readonly">
+                    {{ campaign.get_status_display }}
+                </div>
+            </div>
+
+        </div>
+
+        <div class="form-row">
+
+            <div>
+                <label>Pending recipients:</label>
+
+                <div
+                    class="readonly"
+                    style="font-size: 18px; font-weight: bold;"
+                >
+                    {{ pending_count }}
+                </div>
+            </div>
+
+        </div>
+
+        <div class="form-row">
+
+            <div>
+                <label>Test email sent to:</label>
+
+                <div class="readonly">
+                    {{ campaign.test_sent_to|default:"—" }}
+                </div>
+            </div>
+
+        </div>
+
+        <div class="form-row">
+
+            <div>
+                <label>Test email sent at:</label>
+
+                <div class="readonly">
+                    {{ campaign.test_sent_at|date:"Y-m-d H:i T" }}
+                </div>
+            </div>
+
+        </div>
+
+    </fieldset>
+
+
+    <!-- ============================================== -->
+    <!-- AUTHORIZATION FORM                             -->
+    <!-- ============================================== -->
+
+    <form method="post">
+
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+
+            {{ form.non_field_errors }}
+
+        {% endif %}
+
+        <fieldset class="module aligned">
+
+            {% if scheduled %}
+
+                <h2>Schedule campaign</h2>
+
+                <div class="description">
+                    Choose when this campaign should be sent.
+                    The newsletter worker will process it
+                    automatically when the scheduled time
+                    is reached and sending is enabled.
+                </div>
+
+                <div class="form-row">
+
+                    {{ form.scheduled_at.errors }}
+
+                    <div>
+
+                        {{ form.scheduled_at.label_tag }}
+
+                        {{ form.scheduled_at }}
+
+                        {% if form.scheduled_at.help_text %}
+
+                            <div class="help">
+                                {{ form.scheduled_at.help_text }}
+                            </div>
+
+                        {% endif %}
+
+                    </div>
+
+                </div>
+
+            {% else %}
+
+                <h2>Immediate sending</h2>
+
+                <div class="description">
+                    This campaign will be authorized for
+                    immediate processing by the newsletter
+                    worker.
+                </div>
+
+            {% endif %}
+
+
+            <!-- ====================================== -->
+            <!-- IMPORTANT INFORMATION                  -->
+            <!-- ====================================== -->
+
+            <div
+                style="
+                    padding: 16px;
+                    margin: 15px;
+                    border-left: 4px solid #FFD21A;
+                    background: var(--darkened-bg);
+                    color: var(--body-fg);
+                    line-height: 1.7;
+                "
+            >
+
+                <strong>Important</strong>
+
+                <ul>
+
+                    <li>
+                        This is a real newsletter campaign,
+                        not a test email.
+                    </li>
+
+                    <li>
+                        Only prepared recipients who remain
+                        eligible will receive the newsletter.
+                    </li>
+
+                    <li>
+                        Emails will be processed in batches.
+                    </li>
+
+                    <li>
+                        The campaign content cannot be
+                        modified after authorization.
+                    </li>
+
+                    <li>
+                        Once authorized, sending may begin
+                        automatically when the campaign is due.
+                    </li>
+
+                </ul>
+
+            </div>
+
+
+            <!-- ====================================== -->
+            <!-- EXPLICIT CONFIRMATION                  -->
+            <!-- ====================================== -->
+
+            <div class="form-row">
+
+                {{ form.confirm.errors }}
+
+                <div class="checkbox-row">
+
+                    {{ form.confirm }}
+
+                    {{ form.confirm.label_tag }}
+
+                </div>
+
+                {% if form.confirm.help_text %}
+
+                    <div class="help">
+                        {{ form.confirm.help_text }}
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+        </fieldset>
+
+
+        <!-- ========================================== -->
+        <!-- ACTION BUTTONS                             -->
+        <!-- ========================================== -->
+
+        <div class="submit-row">
+
+            {% if sending_enabled %}
+
+                {% if scheduled %}
+
+                    <input
+                        type="submit"
+                        value="Confirm and schedule"
+                        class="default"
+                        style="
+                            background-color: #075C38;
+                            color: #FFFFFF;
+                        "
+                    >
+
+                {% else %}
+
+                    <input
+                        type="submit"
+                        value="Confirm and send"
+                        class="default"
+                        style="
+                            background-color: #075C38;
+                            color: #FFFFFF;
+                        "
+                    >
+
+                {% endif %}
+
+            {% else %}
+
+                <input
+                    type="submit"
+                    value="Sending disabled"
+                    disabled
+                    style="
+                        opacity: 0.5;
+                        cursor: not-allowed;
+                    "
+                >
+
+            {% endif %}
+
+            <a
+                href="{{ change_url }}"
+                class="closelink"
+            >
+                Cancel
+            </a>
+
+        </div>
+
+    </form>
+
+</div>
+
+{% endblock %}

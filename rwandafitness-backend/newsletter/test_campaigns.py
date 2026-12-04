@@ -10,8 +10,9 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
 from django.utils import timezone
+from django.urls import reverse
 
-from .forms import NewsletterCampaignForm
+from .forms import NewsletterCampaignForm, SendNowForm, ScheduleCampaignForm
 
 from .models import (
     Subscriber,
@@ -20,6 +21,7 @@ from .models import (
 )
 
 from .campaign_services import (
+    authorize_campaign,
     CampaignStatusError,
     CampaignValidationError,
     prepare_campaign,
@@ -131,6 +133,26 @@ class NewsletterCampaignTests(TestCase):
 
         return self.campaign
 
+    def get_authorizer(self):
+        if not hasattr(self, "authorizer"):
+            self.authorizer = self.create_account(
+                "newsletter-admin@example.com", "admin",
+                is_staff=True, is_superuser=True,
+            )
+        return self.authorizer
+
+    def authorize_test_campaign(self, *, scheduled_at=None):
+        self.campaign = authorize_campaign(
+            self.campaign,
+            authorized_by=self.get_authorizer(),
+            scheduled_at=scheduled_at,
+        )
+        return self.campaign
+
+    def prepare_and_authorize_campaign(self, *, scheduled_at=None):
+        self.prepare_test_campaign()
+        return self.authorize_test_campaign(scheduled_at=scheduled_at)
+
     def get_delivery(self):
 
         return NewsletterDelivery.objects.get(
@@ -140,7 +162,7 @@ class NewsletterCampaignTests(TestCase):
 
     def create_stale_delivery(self):
 
-        self.prepare_test_campaign()
+        self.prepare_and_authorize_campaign()
 
         start_campaign(self.campaign.pk)
 
@@ -370,7 +392,7 @@ class NewsletterCampaignTests(TestCase):
 
     def test_successful_campaign(self):
 
-        self.prepare_test_campaign()
+        self.prepare_and_authorize_campaign()
 
         result = process_campaign(
             self.campaign.pk,
@@ -414,7 +436,7 @@ class NewsletterCampaignTests(TestCase):
 
     def test_unsubscribe_header(self):
 
-        self.prepare_test_campaign()
+        self.prepare_and_authorize_campaign()
 
         process_campaign(self.campaign.pk)
 
@@ -436,7 +458,7 @@ class NewsletterCampaignTests(TestCase):
 
     def test_prevent_duplicate_delivery(self):
 
-        self.prepare_test_campaign()
+        self.prepare_and_authorize_campaign()
 
         start_campaign(self.campaign.pk)
 
@@ -466,7 +488,7 @@ class NewsletterCampaignTests(TestCase):
 
     def test_unsubscribe_before_sending(self):
 
-        self.prepare_test_campaign()
+        self.prepare_and_authorize_campaign()
 
         self.subscriber_en.unsubscribe()
 
@@ -494,7 +516,7 @@ class NewsletterCampaignTests(TestCase):
 
     def test_language_changed_before_sending(self):
 
-        self.prepare_test_campaign()
+        self.prepare_and_authorize_campaign()
 
         self.subscriber_en.language = "rw"
 
@@ -525,7 +547,7 @@ class NewsletterCampaignTests(TestCase):
         mock_build_message,
     ):
 
-        self.prepare_test_campaign()
+        self.prepare_and_authorize_campaign()
 
         mock_build_message.side_effect = ValueError(
             "Message preparation failed."
@@ -555,7 +577,7 @@ class NewsletterCampaignTests(TestCase):
 
     def test_smtp_failure_becomes_uncertain(self):
 
-        self.prepare_test_campaign()
+        self.prepare_and_authorize_campaign()
 
         with patch(
             "django.core.mail.EmailMultiAlternatives.send",
@@ -593,7 +615,7 @@ class NewsletterCampaignTests(TestCase):
 
     def test_smtp_zero_result_becomes_uncertain(self):
 
-        self.prepare_test_campaign()
+        self.prepare_and_authorize_campaign()
 
         with patch(
             "django.core.mail.EmailMultiAlternatives.send",
@@ -615,7 +637,7 @@ class NewsletterCampaignTests(TestCase):
 
     def test_uncertain_delivery_is_not_retried(self):
 
-        self.prepare_test_campaign()
+        self.prepare_and_authorize_campaign()
 
         start_campaign(self.campaign.pk)
 
@@ -650,13 +672,9 @@ class NewsletterCampaignTests(TestCase):
 
     def test_future_campaign_cannot_start(self):
 
-        self.campaign.scheduled_at = (
-            timezone.now() + timedelta(days=1)
+        self.prepare_and_authorize_campaign(
+            scheduled_at=timezone.now() + timedelta(days=1),
         )
-
-        self.campaign.save()
-
-        self.prepare_test_campaign()
 
         with self.assertRaises(CampaignStatusError):
 
@@ -666,7 +684,7 @@ class NewsletterCampaignTests(TestCase):
 
         self.assertEqual(
             self.campaign.status,
-            NewsletterCampaign.Status.READY,
+            NewsletterCampaign.Status.QUEUED,
         )
 
         self.assertEqual(len(mail.outbox), 0)
@@ -682,7 +700,7 @@ class NewsletterCampaignTests(TestCase):
             language="en",
         )
 
-        self.prepare_test_campaign()
+        self.prepare_and_authorize_campaign()
 
         result = process_campaign(
             self.campaign.pk,
@@ -718,7 +736,7 @@ class NewsletterCampaignTests(TestCase):
 
     def test_recent_delivery_not_recovered(self):
 
-        self.prepare_test_campaign()
+        self.prepare_and_authorize_campaign()
 
         start_campaign(self.campaign.pk)
 
@@ -860,7 +878,7 @@ class NewsletterCampaignTests(TestCase):
 
     def test_campaign_with_pending_not_finalized(self):
 
-        self.prepare_test_campaign()
+        self.prepare_and_authorize_campaign()
 
         start_campaign(self.campaign.pk)
 
@@ -1079,7 +1097,7 @@ class NewsletterCampaignTests(TestCase):
     def test_role_changed_before_sending(self):
         user = self.create_account(self.subscriber_en.email, 'coach')
         self.set_audience(NewsletterCampaign.Audience.ALL_COACHES)
-        self.prepare_test_campaign()
+        self.prepare_and_authorize_campaign()
         user.role = 'client'
         user.save(update_fields=['role'])
         result = process_campaign(self.campaign.pk)
@@ -1090,7 +1108,7 @@ class NewsletterCampaignTests(TestCase):
     def test_custom_recipient_removed_before_sending(self):
         self.set_audience(NewsletterCampaign.Audience.CUSTOM)
         self.campaign.selected_subscribers.add(self.subscriber_en)
-        self.prepare_test_campaign()
+        self.prepare_and_authorize_campaign()
         self.campaign.selected_subscribers.remove(self.subscriber_en)
         process_campaign(self.campaign.pk)
         self.assertEqual(self.get_delivery().status, NewsletterDelivery.Status.SKIPPED)
@@ -1100,7 +1118,7 @@ class NewsletterCampaignTests(TestCase):
         from .campaign_services import build_campaign_message
         user = self.create_account(self.subscriber_en.email, 'coach')
         self.set_audience(NewsletterCampaign.Audience.ALL_COACHES)
-        self.prepare_test_campaign()
+        self.prepare_and_authorize_campaign()
 
         def build_then_change(**kwargs):
             message = build_campaign_message(**kwargs)
@@ -1237,6 +1255,7 @@ class NewsletterCampaignTests(TestCase):
         self.set_bilingual()
         self.prepare_test_campaign()
         prepare_campaign(self.campaign)
+        self.authorize_test_campaign()
         result = process_campaign(self.campaign.pk)
         self.assertEqual(result.status, NewsletterCampaign.Status.SENT)
         self.assertEqual(result.sent_count, 2)
@@ -1262,7 +1281,7 @@ class NewsletterCampaignTests(TestCase):
 
     def test_bilingual_language_change_after_preparation(self):
         self.set_bilingual()
-        self.prepare_test_campaign()
+        self.prepare_and_authorize_campaign()
         self.subscriber_en.language = "rw"
         self.subscriber_en.save(update_fields=["language", "updated_at"])
         self.assertFalse(self.get_delivery().can_send)
@@ -1273,7 +1292,7 @@ class NewsletterCampaignTests(TestCase):
 
     def test_bilingual_unsubscribe_after_preparation(self):
         self.set_bilingual()
-        self.prepare_test_campaign()
+        self.prepare_and_authorize_campaign()
         self.subscriber_rw.unsubscribe()
         process_campaign(self.campaign.pk)
         self.assertEqual(self.campaign.deliveries.get(subscriber=self.subscriber_rw).status,
@@ -1284,7 +1303,7 @@ class NewsletterCampaignTests(TestCase):
     def test_kinyarwanda_only_campaign(self):
         self.campaign.language = "rw"
         self.campaign.save(update_fields=["language", "updated_at"])
-        self.prepare_test_campaign()
+        self.prepare_and_authorize_campaign()
         self.assert_recipients(self.subscriber_rw)
         process_campaign(self.campaign.pk)
         self.assertEqual(len(mail.outbox), 1)
@@ -1300,3 +1319,130 @@ class NewsletterCampaignTests(TestCase):
         self.assertIn('href="https://rwandafitness.example.com/en/articles/"', html)
         self.assertIn('href="https://rwandafitness.example.com/rw/articles/"', html)
 
+
+
+    # ======================================================
+    # EXPLICIT AUTHORIZATION AND DISPATCH
+    # ======================================================
+
+    def test_ready_campaign_cannot_send_without_authorization(self):
+        self.prepare_test_campaign()
+        with self.assertRaises(CampaignStatusError):
+            process_campaign(self.campaign.pk)
+        self.campaign.refresh_from_db()
+        self.assertEqual(self.campaign.status, NewsletterCampaign.Status.READY)
+        self.assertIsNone(self.campaign.authorized_at)
+        self.assertEqual(self.get_delivery().status, NewsletterDelivery.Status.PENDING)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_authorization_records_actor_without_sending(self):
+        self.prepare_and_authorize_campaign()
+        self.campaign.refresh_from_db()
+        self.assertEqual(self.campaign.status, NewsletterCampaign.Status.QUEUED)
+        self.assertEqual(self.campaign.authorized_by_id, self.get_authorizer().pk)
+        self.assertIsNotNone(self.campaign.authorized_at)
+        self.assertIsNone(self.campaign.queued_at)
+        self.assertIsNone(self.campaign.scheduled_at)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_duplicate_authorization_rejected(self):
+        self.prepare_and_authorize_campaign()
+        original = self.campaign.authorized_at
+        with self.assertRaises(CampaignStatusError):
+            self.authorize_test_campaign()
+        self.campaign.refresh_from_db()
+        self.assertEqual(self.campaign.authorized_at, original)
+
+    def test_staff_without_permission_cannot_authorize(self):
+        self.prepare_test_campaign()
+        staff = self.create_account("staff@example.com", "admin", is_staff=True)
+        with self.assertRaises(CampaignValidationError):
+            authorize_campaign(self.campaign, authorized_by=staff)
+        self.campaign.refresh_from_db()
+        self.assertIsNone(self.campaign.authorized_at)
+
+    def test_draft_cannot_be_authorized(self):
+        with self.assertRaises(CampaignStatusError):
+            self.authorize_test_campaign()
+
+    def test_past_schedule_rejected(self):
+        self.prepare_test_campaign()
+        with self.assertRaises(CampaignValidationError):
+            self.authorize_test_campaign(scheduled_at=timezone.now() - timedelta(minutes=1))
+        self.campaign.refresh_from_db()
+        self.assertEqual(self.campaign.status, NewsletterCampaign.Status.READY)
+
+    def test_due_scheduled_campaign_can_send(self):
+        due = timezone.now() + timedelta(minutes=5)
+        self.prepare_and_authorize_campaign(scheduled_at=due)
+        with patch("django.utils.timezone.now", return_value=due + timedelta(seconds=1)):
+            result = process_campaign(self.campaign.pk)
+        self.assertEqual(result.status, NewsletterCampaign.Status.SENT)
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_authorized_campaign_blocked_when_disabled(self):
+        self.prepare_and_authorize_campaign()
+        with override_settings(NEWSLETTER_SENDING_ENABLED=False):
+            with self.assertRaises(DeliveryConfigurationError):
+                process_campaign(self.campaign.pk)
+        self.campaign.refresh_from_db()
+        self.assertEqual(self.campaign.status, NewsletterCampaign.Status.QUEUED)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_send_now_form_requires_confirmation(self):
+        self.prepare_test_campaign()
+        self.assertFalse(SendNowForm({}, campaign=self.campaign).is_valid())
+        self.assertTrue(SendNowForm({"confirm": "on"}, campaign=self.campaign).is_valid())
+
+    def test_schedule_form_rejects_past_date(self):
+        self.prepare_test_campaign()
+        past = timezone.localtime(timezone.now() - timedelta(days=1))
+        form = ScheduleCampaignForm({"confirm": "on", "scheduled_at": past.strftime("%Y-%m-%dT%H:%M")}, campaign=self.campaign)
+        self.assertFalse(form.is_valid())
+        self.assertIn("scheduled_at", form.errors)
+
+    def test_dispatcher_excludes_ready_and_future_campaigns(self):
+        from .tasks import get_dispatchable_campaigns
+        self.prepare_test_campaign()
+        self.assertFalse(get_dispatchable_campaigns().filter(pk=self.campaign.pk).exists())
+        self.authorize_test_campaign(scheduled_at=timezone.now() + timedelta(days=1))
+        self.assertFalse(get_dispatchable_campaigns().filter(pk=self.campaign.pk).exists())
+
+    def test_dispatcher_includes_authorized_due_campaign(self):
+        from .tasks import get_dispatchable_campaigns
+        self.prepare_and_authorize_campaign()
+        self.assertTrue(get_dispatchable_campaigns().filter(pk=self.campaign.pk).exists())
+
+    def test_admin_get_does_not_authorize(self):
+        self.prepare_test_campaign()
+        self.client.force_login(self.get_authorizer())
+        url = reverse("admin:newsletter_newslettercampaign_send_now", args=[self.campaign.pk])
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.campaign.refresh_from_db()
+        self.assertIsNone(self.campaign.authorized_at)
+
+    def test_admin_post_disabled_does_not_authorize(self):
+        self.prepare_test_campaign()
+        self.client.force_login(self.get_authorizer())
+        url = reverse("admin:newsletter_newslettercampaign_send_now", args=[self.campaign.pk])
+        with override_settings(NEWSLETTER_SENDING_ENABLED=False):
+            with patch("newsletter.admin.enqueue_newsletter_campaign") as enqueue:
+                self.client.post(url, {"confirm": "on"})
+                enqueue.assert_not_called()
+        self.campaign.refresh_from_db()
+        self.assertIsNone(self.campaign.authorized_at)
+        self.assertEqual(self.campaign.status, NewsletterCampaign.Status.READY)
+
+    def test_admin_send_now_enqueues_after_commit(self):
+        self.prepare_test_campaign()
+        self.client.force_login(self.get_authorizer())
+        url = reverse("admin:newsletter_newslettercampaign_send_now", args=[self.campaign.pk])
+        with patch("newsletter.admin.enqueue_newsletter_campaign") as enqueue:
+            with self.captureOnCommitCallbacks(execute=True):
+                response = self.client.post(url, {"confirm": "on"})
+                self.assertEqual(response.status_code, 302)
+                enqueue.assert_not_called()
+            enqueue.assert_called_once_with(self.campaign.pk)
+        self.campaign.refresh_from_db()
+        self.assertEqual(self.campaign.status, NewsletterCampaign.Status.QUEUED)
+        self.assertEqual(len(mail.outbox), 0)

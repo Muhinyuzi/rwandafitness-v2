@@ -64,6 +64,36 @@ def validate_delivery_configuration():
 
 
 # ==========================================================
+# VALIDATE CAMPAIGN AUTHORIZATION
+# ==========================================================
+
+def validate_campaign_authorization(
+    campaign: NewsletterCampaign,
+):
+    if not campaign.is_authorized:
+        raise CampaignStatusError(
+            "Campaign sending has not been authorized."
+        )
+
+    if campaign.status not in [
+        NewsletterCampaign.Status.QUEUED,
+        NewsletterCampaign.Status.SENDING,
+    ]:
+        raise CampaignStatusError(
+            "Only authorized queued or sending "
+            "campaigns can be processed."
+        )
+
+    if (
+        campaign.scheduled_at
+        and campaign.scheduled_at > timezone.now()
+    ):
+        raise CampaignStatusError(
+            "The campaign is not scheduled to start yet."
+        )
+
+
+# ==========================================================
 # START CAMPAIGN
 # ==========================================================
 
@@ -77,23 +107,12 @@ def start_campaign(campaign_id: int):
         .get(pk=campaign_id)
     )
 
+    # Authorization is required even when resuming
+    # an existing SENDING campaign.
+    validate_campaign_authorization(campaign)
+
     if campaign.status == NewsletterCampaign.Status.SENDING:
         return campaign
-
-    if campaign.status != NewsletterCampaign.Status.READY:
-        raise CampaignStatusError(
-            "Only ready campaigns can be started."
-        )
-
-    now = timezone.now()
-
-    if (
-        campaign.scheduled_at
-        and campaign.scheduled_at > now
-    ):
-        raise CampaignStatusError(
-            "The campaign is not scheduled to start yet."
-        )
 
     validate_campaign(campaign)
 
@@ -108,6 +127,8 @@ def start_campaign(campaign_id: int):
         raise CampaignValidationError(
             "No pending recipients are available."
         )
+
+    now = timezone.now()
 
     campaign.status = NewsletterCampaign.Status.SENDING
     campaign.started_at = now
@@ -124,9 +145,10 @@ def start_campaign(campaign_id: int):
 
     logger.info(
         "Newsletter campaign started: "
-        "campaign_id=%s audience=%s",
+        "campaign_id=%s audience=%s authorized_by=%s",
         campaign.pk,
         campaign.audience,
+        campaign.authorized_by_id,
     )
 
     return campaign
@@ -159,36 +181,21 @@ def is_subscriber_eligible(
     if subscriber.pk != delivery.subscriber_id:
         return False
 
-    # Check the current subscriber language.
     if not campaign.accepts_language(
         subscriber.language,
     ):
         return False
 
-    # Check the language recorded during preparation.
     if not campaign.accepts_language(
         delivery.language,
     ):
         return False
 
-    # Preserve recipient snapshot consistency.
     if subscriber.language != delivery.language:
         return False
 
     if subscriber.email != delivery.email:
         return False
-
-    # Verify current audience membership.
-    #
-    # This includes:
-    # - All subscribers
-    # - All coaches
-    # - All clients
-    # - Coaches and clients
-    # - Custom selection
-    #
-    # Audience filtering remains centralized
-    # in NewsletterCampaign.get_eligible_subscribers().
 
     return campaign.get_eligible_subscribers().filter(
         pk=subscriber.pk,
@@ -209,9 +216,12 @@ def is_delivery_still_eligible(
     Perform the final database eligibility check
     immediately before SMTP submission.
 
-    Support both monolingual and bilingual campaigns
-    while preserving recipient snapshot consistency.
+    Verify campaign authorization, scheduling,
+    recipient consent and snapshot consistency.
     """
+
+    if not campaign.is_due_for_sending:
+        return False
 
     if not campaign.accepts_language(
         delivery.language,
@@ -234,24 +244,32 @@ def is_delivery_still_eligible(
         campaign_id=campaign.pk,
         status=NewsletterDelivery.Status.SENDING,
 
-        # Ensure the campaign is still being sent
-        # with the same audience and language.
+        # Campaign authorization and status.
         campaign__status=NewsletterCampaign.Status.SENDING,
+        campaign__authorized_at__isnull=False,
+        campaign__authorized_at=campaign.authorized_at,
+
+        # Campaign audience and language.
         campaign__audience=campaign.audience,
         campaign__language=campaign.language,
 
-        # Preserve the original recipient snapshot.
+        # Original recipient snapshot.
         email=delivery.email,
         language=delivery.language,
 
-        # Verify current audience membership.
+        # Current audience membership.
         subscriber_id__in=eligible_subscribers,
 
-        # Verify current subscriber information.
+        # Current subscriber information.
         subscriber__email=delivery.email,
         subscriber__language=delivery.language,
         subscriber__is_active=True,
         subscriber__is_confirmed=True,
+
+    ).filter(
+        Q(campaign__scheduled_at__isnull=True)
+        |
+        Q(campaign__scheduled_at__lte=timezone.now())
     ).exists()
 
 
@@ -261,12 +279,15 @@ def is_delivery_still_eligible(
 
 @transaction.atomic
 def claim_delivery(delivery_id: int):
+    validate_delivery_configuration()
+
     campaign_id = (
         NewsletterDelivery.objects
         .values_list("campaign_id", flat=True)
         .get(pk=delivery_id)
     )
 
+    # Always lock the campaign before the delivery.
     campaign = (
         NewsletterCampaign.objects
         .select_for_update()
@@ -276,11 +297,18 @@ def claim_delivery(delivery_id: int):
     delivery = (
         NewsletterDelivery.objects
         .select_for_update()
-        .get(pk=delivery_id)
+        .get(
+            pk=delivery_id,
+            campaign_id=campaign_id,
+        )
     )
 
     if campaign.status != NewsletterCampaign.Status.SENDING:
         return None
+
+    # Never claim a delivery from an unauthorized
+    # or future scheduled campaign.
+    validate_campaign_authorization(campaign)
 
     if delivery.status != NewsletterDelivery.Status.PENDING:
         return None
@@ -396,6 +424,52 @@ def update_delivery_result(
 
 
 # ==========================================================
+# RELEASE UNSUBMITTED DELIVERY
+# ==========================================================
+
+@transaction.atomic
+def release_unsubmitted_delivery(
+    delivery_id: int,
+    *,
+    reason: str = "",
+):
+    """
+    Return a claimed delivery to PENDING only when
+    SMTP submission has definitely not started.
+
+    Never use this function after message.send().
+    """
+
+    delivery = (
+        NewsletterDelivery.objects
+        .select_for_update()
+        .get(pk=delivery_id)
+    )
+
+    if delivery.status != NewsletterDelivery.Status.SENDING:
+        return delivery
+
+    delivery.status = NewsletterDelivery.Status.PENDING
+    delivery.error_message = reason[:2000]
+
+    delivery.save(
+        update_fields=[
+            "status",
+            "error_message",
+            "updated_at",
+        ]
+    )
+
+    logger.info(
+        "Unsubmitted newsletter delivery released: "
+        "delivery_id=%s",
+        delivery.pk,
+    )
+
+    return delivery
+
+
+# ==========================================================
 # SEND INDIVIDUAL DELIVERY
 # ==========================================================
 
@@ -420,9 +494,20 @@ def send_delivery(delivery_id: int):
     campaign = delivery.campaign
     subscriber = delivery.subscriber
 
-    # Ensure the delivery is still reserved.
     if delivery.status != NewsletterDelivery.Status.SENDING:
         return delivery
+
+    # Recheck campaign authorization before preparing
+    # the message.
+    try:
+        validate_campaign_authorization(campaign)
+
+    except CampaignStatusError as exc:
+        release_unsubmitted_delivery(
+            delivery_id,
+            reason=str(exc),
+        )
+        raise
 
     # Recheck consent and audience membership.
     if (
@@ -452,8 +537,6 @@ def send_delivery(delivery_id: int):
 
     except CampaignValidationError as exc:
 
-        # The subscriber may have unsubscribed or changed
-        # role or language while the message was prepared.
         if not is_delivery_still_eligible(
             delivery_id,
             campaign,
@@ -499,18 +582,28 @@ def send_delivery(delivery_id: int):
             ),
         )
 
-    # Final eligibility check before SMTP submission.
+    # Recheck the global sending switch and configuration
+    # before submitting the message.
+    try:
+        validate_delivery_configuration()
+
+    except CampaignError as exc:
+        release_unsubmitted_delivery(
+            delivery_id,
+            reason=str(exc),
+        )
+        raise
+
+    # Final database eligibility check.
     #
     # Recheck:
-    # - Delivery status
-    # - Campaign status
+    # - Campaign authorization
+    # - Scheduled sending date
+    # - Campaign and delivery status
     # - Subscription consent
-    # - Subscriber email
-    # - Subscriber language compatibility
+    # - Subscriber email and language
     # - Recipient snapshot consistency
-    # - Account status and verified email, when applicable
-    # - User role, when applicable
-    # - Custom selection, when applicable
+    # - Current audience membership
 
     if not is_delivery_still_eligible(
         delivery_id,
@@ -521,12 +614,21 @@ def send_delivery(delivery_id: int):
             delivery_id,
             NewsletterDelivery.Status.SKIPPED,
             error_message=(
-                "Subscription, audience or delivery "
-                "is no longer eligible."
+                "Subscription, audience, authorization "
+                "or delivery is no longer eligible."
             ),
         )
 
-    # Submit the message to Brevo.
+    # ==================================================
+    # SMTP SUBMISSION
+    # ==================================================
+    #
+    # From this point onward, the delivery must never
+    # automatically return to PENDING.
+    #
+    # The provider may accept the message even when
+    # the client receives an exception.
+
     try:
         sent_count = message.send(
             fail_silently=False,
@@ -540,8 +642,6 @@ def send_delivery(delivery_id: int):
             type(exc).__name__,
         )
 
-        # Never retry automatically.
-        # The provider may already have accepted the email.
         return update_delivery_result(
             delivery_id,
             NewsletterDelivery.Status.UNCERTAIN,
@@ -630,19 +730,15 @@ def finalize_campaign(campaign_id: int):
     if pending or sending:
         return campaign
 
-    # All eligible deliveries were submitted successfully.
     if sent > 0 and failed == 0 and uncertain == 0:
         campaign.status = NewsletterCampaign.Status.SENT
 
-    # At least one successful submission and some errors.
     elif sent > 0:
         campaign.status = NewsletterCampaign.Status.PARTIAL
 
-    # Some submissions may have succeeded.
     elif uncertain > 0:
         campaign.status = NewsletterCampaign.Status.PARTIAL
 
-    # Nobody was eligible at sending time.
     elif skipped > 0 and failed == 0:
         campaign.status = NewsletterCampaign.Status.CANCELED
 
@@ -749,7 +845,6 @@ def recover_stale_deliveries(
     """
     Recover interrupted newsletter deliveries.
 
-    IMPORTANT:
     All newsletter sending processes must be stopped
     before executing an actual recovery.
 
@@ -767,7 +862,6 @@ def recover_stale_deliveries(
         campaign_id=campaign_id,
     )
 
-    # Read-only simulation.
     if dry_run:
         affected_campaigns = list(
             stale_deliveries
@@ -832,7 +926,6 @@ def recover_stale_deliveries(
             ):
                 continue
 
-            # Recheck the timeout after obtaining locks.
             cutoff = timezone.now() - timedelta(
                 minutes=get_recovery_timeout_minutes(),
             )
@@ -880,7 +973,6 @@ def recover_stale_deliveries(
                 delivery_id,
             )
 
-    # Recalculate affected campaign statuses.
     for affected_campaign_id in sorted(
         affected_campaigns,
     ):
@@ -907,10 +999,25 @@ def process_campaign(
     *,
     batch_size: int = 100,
 ):
-    if batch_size < 1:
+    if (
+        isinstance(batch_size, bool)
+        or not isinstance(batch_size, int)
+        or batch_size < 1
+    ):
         raise DeliveryError(
-            "Batch size must be greater than zero."
+            "Batch size must be a positive integer."
         )
+
+    validate_delivery_configuration()
+
+    # Allow repeated task execution without processing
+    # campaigns that have already finished.
+    campaign = NewsletterCampaign.objects.get(
+        pk=campaign_id,
+    )
+
+    if campaign.is_finished:
+        return campaign
 
     campaign = start_campaign(campaign_id)
 
@@ -923,6 +1030,10 @@ def process_campaign(
     )
 
     for delivery_id in delivery_ids:
+
+        # Stop processing when sending is disabled.
+        validate_delivery_configuration()
+
         send_delivery(delivery_id)
 
     return finalize_campaign(campaign_id)
