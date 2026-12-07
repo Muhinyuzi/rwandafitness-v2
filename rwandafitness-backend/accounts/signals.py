@@ -9,6 +9,10 @@ User = get_user_model()
 
 @receiver(post_save, sender=User)
 def create_coach_profile(sender, instance, created, **kwargs):
+    # Skip automatic profile creation during fixture imports.
+    if kwargs.get("raw", False):
+        return
+
     if created and instance.role == "coach":
         CoachProfile.objects.create(
             user=instance,

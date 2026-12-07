@@ -117,3 +117,5 @@ celerybeat-schedule
 celerybeat.pid
 
 __pypackages__/
+
+sqlite_backup.json

@@ -111,6 +111,7 @@ INSTALLED_APPS = [
     "django_filters",
     "django_ckeditor_5",
     "drf_spectacular",
+    "procrastinate.contrib.django",
 
     # Local apps
     "accounts",

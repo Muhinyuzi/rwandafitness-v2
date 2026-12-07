@@ -8,6 +8,8 @@ import bleach
 
 from bs4 import BeautifulSoup
 
+from datetime import datetime
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.mail import EmailMultiAlternatives
@@ -976,6 +978,159 @@ def prepare_campaign(
         campaign.audience,
         campaign.language,
         recipient_count,
+    )
+
+    return campaign
+
+
+
+# ==========================================================
+# AUTHORIZE CAMPAIGN SENDING
+# ==========================================================
+
+@transaction.atomic
+def authorize_campaign(
+    campaign: NewsletterCampaign,
+    *,
+    authorized_by,
+    scheduled_at: datetime | None = None,
+):
+    if not campaign.pk:
+        raise CampaignValidationError(
+            "Save the campaign before authorizing sending."
+        )
+
+    # Require an authenticated and authorized administrator.
+    if (
+        authorized_by is None
+        or not authorized_by.is_authenticated
+        or not authorized_by.is_active
+        or not authorized_by.is_staff
+        or not authorized_by.pk
+    ):
+        raise CampaignValidationError(
+            "An active administrator is required "
+            "to authorize campaign sending."
+        )
+
+    if not authorized_by.has_perm(
+        "newsletter.change_newslettercampaign"
+    ):
+        raise CampaignValidationError(
+            "You do not have permission to authorize "
+            "newsletter campaigns."
+        )
+
+    # Lock the campaign to prevent concurrent authorization.
+    try:
+        campaign = (
+            NewsletterCampaign.objects
+            .select_for_update()
+            .get(pk=campaign.pk)
+        )
+
+    except NewsletterCampaign.DoesNotExist as exc:
+        raise CampaignValidationError(
+            "Campaign does not exist."
+        ) from exc
+
+    # Prevent duplicate authorization.
+    if campaign.is_authorized:
+        raise CampaignStatusError(
+            "This campaign has already been authorized."
+        )
+
+    # Only prepared campaigns can be authorized.
+    if campaign.status != NewsletterCampaign.Status.READY:
+        raise CampaignStatusError(
+            "Only ready campaigns can be authorized."
+        )
+
+    # Validate campaign content, language and audience.
+    validate_campaign(campaign)
+
+    # Validate newsletter configuration.
+    configuration = get_newsletter_configuration()
+
+    validate_newsletter_configuration(
+        configuration,
+        is_test=False,
+    )
+
+    # Require a successful test email.
+    if not campaign.test_sent_at:
+        raise CampaignValidationError(
+            "A successful test email is required "
+            "before authorizing sending."
+        )
+
+    # Require prepared delivery records.
+    if not campaign.deliveries.exists():
+        raise CampaignValidationError(
+            "This campaign has no prepared recipients."
+        )
+
+    # Prevent authorization when delivery processing
+    # has already started.
+    if campaign.deliveries.exclude(
+        status=NewsletterDelivery.Status.PENDING,
+    ).exists():
+        raise CampaignStatusError(
+            "This campaign contains delivery records "
+            "that have already been processed."
+        )
+
+    # Validate scheduling.
+    now = timezone.now()
+
+    if scheduled_at is not None:
+
+        if not isinstance(scheduled_at, datetime):
+            raise CampaignValidationError(
+                "Invalid scheduled sending date."
+            )
+
+        if timezone.is_naive(scheduled_at):
+            raise CampaignValidationError(
+                "The scheduled sending date must "
+                "include timezone information."
+            )
+
+        if scheduled_at <= now:
+            raise CampaignValidationError(
+                "The scheduled sending date must "
+                "be in the future."
+            )
+
+    # Record explicit authorization.
+    campaign.authorized_at = now
+    campaign.authorized_by = authorized_by
+
+    # None means immediate sending.
+    campaign.scheduled_at = scheduled_at
+
+    # Queue insertion will be handled separately.
+    campaign.queued_at = None
+
+    campaign.status = NewsletterCampaign.Status.QUEUED
+
+    campaign.save(
+        update_fields=[
+            "authorized_at",
+            "authorized_by",
+            "scheduled_at",
+            "queued_at",
+            "status",
+            "updated_at",
+        ]
+    )
+
+    logger.info(
+        "Newsletter campaign authorized "
+        "campaign_id=%s authorized_by=%s scheduled_at=%s",
+        campaign.pk,
+        authorized_by.pk,
+        scheduled_at,
     )
 
     return campaign

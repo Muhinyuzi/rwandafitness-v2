@@ -4,6 +4,7 @@ from django.contrib.admin.widgets import FilteredSelectMultiple
 from django.contrib.auth import get_user_model
 from django.db.models import OuterRef, Subquery
 from django.db.models.functions import Lower, Trim
+from django.utils import timezone
 
 from .models import (
     Subscriber,
@@ -41,6 +42,182 @@ class SendTestEmailForm(forms.Form):
             .strip()
             .lower()
         )
+
+
+# ==========================================================
+# SEND NOW FORM
+# ==========================================================
+
+class SendNowForm(forms.Form):
+
+    confirm = forms.BooleanField(
+        label="I authorize sending this campaign",
+        required=True,
+        initial=False,
+        help_text=(
+            "This campaign will be queued for immediate "
+            "delivery to its prepared and eligible recipients."
+        ),
+        error_messages={
+            "required": (
+                "You must explicitly authorize sending "
+                "this campaign."
+            ),
+        },
+    )
+
+    def __init__(
+        self,
+        *args,
+        campaign: NewsletterCampaign,
+        **kwargs,
+    ):
+        super().__init__(*args, **kwargs)
+
+        self.campaign = campaign
+
+    def clean(self):
+
+        cleaned_data = super().clean()
+
+        if not self.campaign.can_authorize_sending:
+
+            raise forms.ValidationError(
+                "This campaign cannot be authorized. "
+                "It must be ready, not previously authorized, "
+                "and have pending deliveries."
+            )
+
+        return cleaned_data
+
+
+# ==========================================================
+# SCHEDULE CAMPAIGN FORM
+# ==========================================================
+
+class ScheduleCampaignForm(forms.Form):
+
+    scheduled_at = forms.DateTimeField(
+        label="Scheduled date and time",
+        required=True,
+        input_formats=[
+            "%Y-%m-%dT%H:%M",
+            "%Y-%m-%dT%H:%M:%S",
+        ],
+        widget=forms.DateTimeInput(
+            format="%Y-%m-%dT%H:%M",
+            attrs={
+                "type": "datetime-local",
+                "class": "vTextField",
+                "step": "60",
+                "autofocus": True,
+            },
+        ),
+        error_messages={
+            "required": (
+                "Choose a date and time for this campaign."
+            ),
+            "invalid": (
+                "Enter a valid date and time."
+            ),
+        },
+    )
+
+    confirm = forms.BooleanField(
+        label="I authorize sending this scheduled campaign",
+        required=True,
+        initial=False,
+        help_text=(
+            "The campaign will be sent automatically "
+            "when the scheduled date and time are reached, "
+            "provided newsletter sending is enabled."
+        ),
+        error_messages={
+            "required": (
+                "You must explicitly authorize "
+                "this scheduled campaign."
+            ),
+        },
+    )
+
+    # ======================================================
+    # INITIALIZATION
+    # ======================================================
+
+    def __init__(
+        self,
+        *args,
+        campaign: NewsletterCampaign,
+        **kwargs,
+    ):
+        super().__init__(*args, **kwargs)
+
+        self.campaign = campaign
+
+        self.timezone_name = (
+            timezone.get_current_timezone_name()
+        )
+
+        self.fields["scheduled_at"].help_text = (
+            f"Time zone: {self.timezone_name}. "
+            "Choose a future date and time."
+        )
+
+        # Browser-side minimum date.
+        # Server-side validation remains mandatory.
+        local_now = timezone.localtime(
+            timezone.now(),
+        )
+
+        self.fields["scheduled_at"].widget.attrs[
+            "min"
+        ] = local_now.strftime(
+            "%Y-%m-%dT%H:%M",
+        )
+
+    # ======================================================
+    # VALIDATE SCHEDULED DATE
+    # ======================================================
+
+    def clean_scheduled_at(self):
+
+        scheduled_at = self.cleaned_data[
+            "scheduled_at"
+        ]
+
+        if timezone.is_naive(scheduled_at):
+
+            raise forms.ValidationError(
+                "The scheduled date must include "
+                "a valid time zone."
+            )
+
+        if scheduled_at <= timezone.now():
+
+            raise forms.ValidationError(
+                "The scheduled date and time "
+                "must be in the future."
+            )
+
+        return scheduled_at
+
+    # ======================================================
+    # VALIDATE CAMPAIGN AUTHORIZATION
+    # ======================================================
+
+    def clean(self):
+
+        cleaned_data = super().clean()
+
+        if not self.campaign.can_authorize_sending:
+
+            raise forms.ValidationError(
+                "This campaign cannot be authorized. "
+                "It must be ready, not previously authorized, "
+                "and have pending deliveries."
+            )
+
+        return cleaned_data
 
 
 # ==========================================================
@@ -148,7 +325,6 @@ class NewsletterCampaignForm(forms.ModelForm):
             "audience",
             "selected_subscribers",
             "content",
-            "scheduled_at",
         ]
 
     # ==================================================
