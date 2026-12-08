@@ -120,6 +120,14 @@ function getImageUrl(image: string | null): string | null {
   return `${API_URL.replace(/\/$/, "")}/${image.replace(/^\/+/, "")}`;
 }
 
+function truncateWords(text: string, maxWords: number): string {
+  const words = text.trim().split(/\s+/);
+
+  return words.length > maxWords
+    ? `${words.slice(0, maxWords).join(" ")}…`
+    : text.trim();
+}
+
 function getTimestamp(date: string): number {
   const timestamp = Date.parse(date);
 
@@ -491,7 +499,7 @@ export default function HomeEditorial() {
             <Link key={currentUpdate.key} href={getPublicationHref(currentUpdate)}
               className="rf-update-enter flex min-w-0 flex-1 items-center gap-1.5 py-3 text-xs font-semibold sm:gap-2 sm:text-sm text-[#003D24] hover:underline">
               {currentUpdate.type === "video" ? <Play className="h-4 w-4 shrink-0" /> : <Newspaper className="h-4 w-4 shrink-0" />}
-              <span className="truncate">{currentUpdate.title}</span>
+              <span className="truncate">{truncateWords(currentUpdate.title, 12)}</span>
             </Link>
             {updates.length > 1 && <button type="button" onClick={() => setUpdateIndex((i) => (i + 1) % updates.length)} aria-label={labels.next} className="shrink-0 p-1.5 text-[#003D24] sm:p-2"><ChevronRight className="h-4 w-4" /></button>}
             {(updates.length > 1 || stories.length > 1) && !reducedMotion && <button type="button" onClick={() => setPaused((v) => !v)} aria-label={paused ? labels.play : labels.pause} className="shrink-0 p-1.5 text-[#003D24] sm:p-2">{paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}</button>}
@@ -592,13 +600,13 @@ export default function HomeEditorial() {
                 </span>
               </div>
 
-              <h1 className="max-w-3xl break-words text-[25px] font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-[42px]">
-                {featured.title}
+              <h1 title={featured.title} className="line-clamp-3 max-w-3xl break-words text-[25px] font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-[42px]">
+                {truncateWords(featured.title, 15)}
               </h1>
 
               {featured.description && (
                 <p className="mt-3 line-clamp-2 max-w-2xl text-sm leading-5 text-white/85 sm:mt-4 sm:line-clamp-3 sm:text-base sm:leading-6">
-                  {featured.description}
+                  {truncateWords(featured.description, 25)}
                 </p>
               )}
 
@@ -669,7 +677,7 @@ export default function HomeEditorial() {
                       </span>
 
                       <h3 className="mt-1 line-clamp-3 break-words text-sm font-bold leading-5 text-[#003D24] transition-colors group-hover:text-[#007D36] sm:text-base">
-                        {publication.title}
+                        {truncateWords(publication.title, 12)}
                       </h3>
 
                       <p className="mt-1.5 text-xs text-[#52665B]">
