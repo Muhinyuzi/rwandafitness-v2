@@ -892,6 +892,20 @@
       "tooManyRequests": "Too many requests. Please try again later.",
       "generic": "Something went wrong. Please try again."
     }
+  },
+  
+  "HomeEditorial": {
+    "latestUpdates": "Latest updates",
+    "topStory": "Top story",
+    "latestPublications": "Latest publications",
+    "article": "Article",
+    "video": "Video",
+    "readArticle": "Read article",
+    "watchVideo": "Watch video",
+    "allArticles": "All articles",
+    "allVideos": "All videos",
+    "originalsDescription": "Original interviews, inspiring stories and exclusive fitness content from Rwanda.",
+    "loading": "Loading the latest content..."
   }  
 
 }

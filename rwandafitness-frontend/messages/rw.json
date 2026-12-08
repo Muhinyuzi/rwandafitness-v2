@@ -894,7 +894,20 @@
       "tooManyRequests": "Woherereje ubusabe bwinshi. Ongera ugerageze nyuma.",
       "generic": "Habaye ikibazo. Ongera ugerageze."
     }
+  },
+  
+  "HomeEditorial": {
+    "latestUpdates": "Amakuru mashya",
+    "topStory": "Inkuru nyamukuru",
+    "latestPublications": "Inkuru n'amashusho biheruka",
+    "article": "Inkuru",
+    "video": "Video",
+    "readArticle": "Soma inkuru",
+    "watchVideo": "Reba video",
+    "allArticles": "Inkuru zose",
+    "allVideos": "Video zose",
+    "originalsDescription": "Ibiganiro byihariye, inkuru zitera imbaraga n'amashusho ajyanye n'imyitozo ngororamubiri mu Rwanda.",
+    "loading": "Turimo gutegura amakuru mashya..."
   } 
-
 
 }
