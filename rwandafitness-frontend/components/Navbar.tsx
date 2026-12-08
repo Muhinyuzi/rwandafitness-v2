@@ -6,6 +6,7 @@ import {
 } from "next-intl";
 import {
   useEffect,
+  useRef,
   useState,
 } from "react";
 
@@ -87,6 +88,31 @@ export default function Navbar() {
     unreadNotifications,
     setUnreadNotifications,
   ] = useState(0);
+
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
+  const profileButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!profileOpen) return;
+    const outside = (event: PointerEvent) => {
+      if (!profileRef.current?.contains(event.target as Node)) {
+        setProfileOpen(false);
+      }
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setProfileOpen(false);
+        profileButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [profileOpen]);
 
   // =========================================================
   // LOAD CURRENT USER
@@ -442,6 +468,7 @@ export default function Navbar() {
     setMobileMenuOpen(
       false,
     );
+    setProfileOpen(false);
 
     const isArticleDetailPage =
       pathname.startsWith(
@@ -497,6 +524,7 @@ export default function Navbar() {
         false,
       );
 
+      setProfileOpen(false);
       localStorage.removeItem(
         "token",
       );
@@ -631,106 +659,47 @@ export default function Navbar() {
 
   return (
     <nav className="sticky top-0 z-50 border-b border-[#00cfff]/20 bg-[#075C38] text-white shadow-[0_4px_22px_rgba(0,35,18,0.25)]">
-      <div className="mx-auto flex max-w-[1500px] items-center justify-between gap-3 px-4 py-1.5 sm:px-6">
+      <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-4 py-1.5 sm:px-6">
         {/* =====================================================
             BRAND
         ===================================================== */}
 
-        <RwandaFitnessLogo onClick={closeMobileMenu} />
+        <div className="min-w-0 shrink-0">
+          <RwandaFitnessLogo onClick={closeMobileMenu} />
+        </div>
 
         {/* =====================================================
             DESKTOP NAVIGATION
         ===================================================== */}
 
-        <div className="hidden min-w-0 items-center gap-2.5 whitespace-nowrap font-serif text-[14px] font-bold italic normal-case tracking-tight xl:flex 2xl:gap-3 2xl:text-[15px]">
-          <Link
-            href="/articles"
-            className="transition-all duration-300 hover:-translate-y-0.5 hover:text-[#FFD21A] focus-visible:text-[#FFD21A]"
-          >
-            {t(
-              "articles",
-            )}
-          </Link>
+        <div className="hidden min-w-0 flex-1 items-center justify-center gap-x-2 whitespace-nowrap font-sans text-[13px] font-extrabold italic uppercase tracking-tight min-[1440px]:flex 2xl:gap-x-3 2xl:text-[14px]">
+          {([
+            {href: "/articles", label: "articles"},
+            {href: "/videos", label: "videos"},
+            {href: "/coaches", label: "coaches"},
+            {href: "/gyms", label: "gyms"},
+            {href: "/about", label: "about"},
+            {href: "/contact", label: "contact"},
+          ] as const).map(({href, label}, index) => {
+            const active = pathname === href || pathname.startsWith(`${href}/`);
 
-          <Link
-            href="/videos"
-            className="transition-all duration-300 hover:-translate-y-0.5 hover:text-[#FFD21A] focus-visible:text-[#FFD21A]"
-          >
-            {t(
-              "videos",
-            )}
-          </Link>
-
-          <Link
-            href="/coaches"
-            className="transition-all duration-300 hover:-translate-y-0.5 hover:text-[#FFD21A] focus-visible:text-[#FFD21A]"
-          >
-            {t(
-              "coaches",
-            )}
-          </Link>
-
-          <Link
-            href="/gyms"
-            className="transition-all duration-300 hover:-translate-y-0.5 hover:text-[#FFD21A] focus-visible:text-[#FFD21A]"
-          >
-            {t(
-              "gyms",
-            )}
-          </Link>
-
-          <Link
-            href="/about"
-            className="transition-all duration-300 hover:-translate-y-0.5 hover:text-[#FFD21A] focus-visible:text-[#FFD21A]"
-          >
-            {t(
-              "about",
-            )}
-          </Link>
-
-          <Link
-            href="/contact"
-            className="transition-all duration-300 hover:-translate-y-0.5 hover:text-[#FFD21A] focus-visible:text-[#FFD21A]"
-          >
-            {t(
-              "contact",
-            )}
-          </Link>
-
-          {user?.role ===
-            "client" && (
-            <Link
-              href="/my-requests"
-              className="transition-all duration-300 hover:-translate-y-0.5 hover:text-[#FFD21A] focus-visible:text-[#FFD21A]"
-            >
-              {t(
-                "myRequests",
-              )}
-            </Link>
-          )}
-
-          {user?.role ===
-            "coach" && (
-            <Link
-              href="/my-requests"
-              className="transition-all duration-300 hover:-translate-y-0.5 hover:text-[#FFD21A] focus-visible:text-[#FFD21A]"
-            >
-              {t(
-                "clientRequests",
-              )}
-            </Link>
-          )}
-
-          {token && (
-            <Link
-              href="/dashboard"
-              className="transition-all duration-300 hover:-translate-y-0.5 hover:text-[#FFD21A] focus-visible:text-[#FFD21A]"
-            >
-              {t(
-                "dashboard",
-              )}
-            </Link>
-          )}
+            return (
+              <div key={href} className="flex shrink-0 items-center gap-x-2 2xl:gap-x-3">
+                {index > 0 && (
+                  <span aria-hidden="true" className="h-3 w-[2px] skew-x-[-20deg] bg-[#FFD21A]/80" />
+                )}
+                <Link
+                  href={href}
+                  aria-current={pathname === href ? "page" : undefined}
+                  className={`relative py-2 transition-colors duration-300 after:absolute after:bottom-0 after:left-0 after:h-[2px] after:w-full after:origin-left after:rounded-full after:bg-[#00CFFF] after:transition-transform after:duration-300 motion-reduce:after:transition-none hover:text-[#00CFFF] hover:after:scale-x-100 focus-visible:text-[#00CFFF] focus-visible:after:scale-x-100 ${
+                    active ? "text-[#00CFFF] after:scale-x-100" : "text-white after:scale-x-0"
+                  }`}
+                >
+                  {t(label)}
+                </Link>
+              </div>
+            );
+          })}
         </div>
 
         {/* =====================================================
@@ -741,7 +710,7 @@ export default function Navbar() {
           {/* LANGUAGE DESKTOP */}
 
           <div
-            className="hidden items-center rounded-lg border border-white/20 p-1 xl:flex"
+            className="hidden items-center rounded-lg border border-white/20 p-1 min-[1440px]:flex"
             aria-label={t(
               "language",
             )}
@@ -784,7 +753,7 @@ export default function Navbar() {
           </div>
 
           {!token ? (
-            <div className="hidden items-center gap-3 xl:flex">
+            <div className="hidden items-center gap-3 min-[1440px]:flex">
               <Link
                 href="/login"
                 className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-[#003d24] transition hover:opacity-90"
@@ -804,7 +773,7 @@ export default function Navbar() {
               </Link>
             </div>
           ) : (
-            <div className="hidden items-center gap-2 xl:flex">
+            <div className="hidden items-center gap-2 min-[1440px]:flex">
               {/* =============================================
                   NOTIFICATIONS
               ============================================= */}
@@ -852,31 +821,40 @@ export default function Navbar() {
 
               {!loadingUser &&
                 user && (
-                  <Link
-                    href="/dashboard"
-                    title={
-                      user.email
-                    }
-                    className="flex max-w-56 min-w-0 items-center gap-2 rounded-xl bg-white/10 px-3 py-2 transition hover:bg-white/15"
-                  >
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#e5f6ec] text-sm font-bold text-[#003d24]">
-                      {getInitials()}
-                    </div>
-
-                    <div className="min-w-0 leading-tight">
-                      <p className="truncate font-serif text-base font-bold italic normal-case text-white">
-                        {getDisplayName()}
-                      </p>
-
-                      <div className="mt-1">
-                        <span className="inline-flex items-center rounded-full border border-white/20 bg-white/15 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.14em] text-white">
-                          {formatRole(
-                            user.role,
-                          )}
-                        </span>
+                  <div ref={profileRef} className="relative">
+                    <button
+                      ref={profileButtonRef}
+                      type="button"
+                      aria-expanded={profileOpen}
+                      aria-controls="desktop-profile-navigation"
+                      onClick={() => setProfileOpen((open) => !open)}
+                      title={getDisplayName()}
+                      className="flex max-w-[220px] items-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-left transition hover:bg-white/15"
+                    >
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#e5f6ec] text-sm font-bold text-[#003d24]">
+                        {getInitials()}
                       </div>
-                    </div>
-                  </Link>
+                      <div className="min-w-0 leading-tight">
+                        <p className="truncate font-serif text-base font-bold italic text-white">{getDisplayName()}</p>
+                        <span className="mt-1 inline-flex rounded-full border border-white/20 bg-white/15 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider">{formatRole(user.role)}</span>
+                      </div>
+                      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`h-4 w-4 shrink-0 transition-transform ${profileOpen ? "rotate-180" : ""}`}>
+                        <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </button>
+                    {profileOpen && (
+                      <div id="desktop-profile-navigation" className="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-[#DCEDE2] bg-white p-2 text-[#003D24] shadow-xl">
+                        <div className="border-b border-[#DCEDE2] px-3 py-2">
+                          <p className="break-words text-sm font-bold">{getDisplayName()}</p>
+                          <p className="mt-1 break-all text-xs text-[#52665B]">{user.email}</p>
+                        </div>
+                        <Link href="/dashboard" onClick={() => setProfileOpen(false)} className="mt-1 block rounded-lg px-3 py-3 text-sm font-semibold hover:bg-[#E7F5ED] focus-visible:bg-[#E7F5ED]">{t("dashboard")}</Link>
+                        {(user.role === "client" || user.role === "coach") && (
+                          <Link href="/my-requests" onClick={() => setProfileOpen(false)} className="block rounded-lg px-3 py-3 text-sm font-semibold hover:bg-[#E7F5ED] focus-visible:bg-[#E7F5ED]">{t(user.role === "coach" ? "clientRequests" : "myRequests")}</Link>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 )}
 
               {/* LOGOUT */}
@@ -929,7 +907,7 @@ export default function Navbar() {
               mobileMenuOpen
             }
             aria-controls="mobile-navigation"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/20 transition hover:bg-white/10 xl:hidden"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/20 transition hover:bg-white/10 min-[1440px]:hidden"
           >
             <span className="sr-only">
               {mobileMenuOpen
@@ -977,7 +955,7 @@ export default function Navbar() {
       {mobileMenuOpen && (
         <div
           id="mobile-navigation"
-          className="border-t border-[#00cfff]/15 bg-[#075C38] px-4 pb-5 pt-3 shadow-lg xl:hidden"
+          className="max-h-[calc(100dvh-100px)] overflow-y-auto border-t border-[#00cfff]/15 bg-[#075C38] px-4 pb-5 pt-3 shadow-lg min-[1440px]:hidden"
         >
           <div className="mx-auto max-w-6xl">
             {token &&

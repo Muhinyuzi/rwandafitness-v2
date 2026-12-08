@@ -1,387 +1,154 @@
+
 import Image from "next/image";
 import {getTranslations} from "next-intl/server";
+import {ArrowRight} from "lucide-react";
 
+import HomeEditorial from "@/components/HomeEditorial";
 import FeaturedArticles from "@/components/FeaturedArticles";
 import {Link} from "@/i18n/navigation";
 
 export default async function HomePage() {
   const t = await getTranslations("HomePage");
 
+  const discoveryItems = [
+    {
+      key: "coaches",
+      href: "/coaches",
+      image: "/home-coaches.png",
+    },
+    {
+      key: "gyms",
+      href: "/gyms",
+      image: "/home-gyms.png",
+    },
+  ] as const;
+
   return (
-    <div className="bg-[#f3faf6] text-[#17251e]">
-      <main className="pb-12">
-        {/* =====================================================
-            HERO
-        ===================================================== */}
-        <section className="mx-auto w-full max-w-7xl px-6 pt-8 sm:px-10 lg:px-12">
-          <div className="hero-container relative min-h-[620px] overflow-hidden rounded-3xl border border-[#007d36]/20 shadow-[0_20px_55px_rgba(0,61,36,0.16)] lg:min-h-[700px]">
-            {/* Animated hero image */}
-            <div className="hero-image absolute inset-0">
-              <Image
-                src="/hero.png"
-                alt={t("hero.imageAlt")}
-                fill
-                priority
-                sizes="(max-width: 1280px) 100vw, 1280px"
-                className="object-cover object-center"
-              />
-            </div>
-            {/* Dark overlays keep text readable */}
-            <div className="absolute inset-0 bg-black/5" />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#003D24]/65 via-[#007D36]/20 to-transparent" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/10 via-transparent to-transparent" />
-            {/* Cyan ambient light */}
-            <div aria-hidden="true" className="hero-glow pointer-events-none absolute -left-32 top-1/2 h-[420px] w-[420px] -translate-y-1/2 rounded-full bg-[#00cfff]/10 blur-3xl" />
-            <div aria-hidden="true" className="pointer-events-none absolute right-0 top-0 h-1 w-2/3 bg-gradient-to-l from-[#ffd21a]/70 via-[#00cfff]/60 to-transparent" />
+    <div className="w-full bg-[#F3FAF6] pb-8 text-[#17251E]">
 
-            <div className="relative z-10 flex min-h-[620px] w-full items-center px-6 py-16 sm:px-10 lg:min-h-[700px] lg:px-12">
-              <div className="max-w-2xl">
-                {/* Eyebrow */}
-                <div className="hero-eyebrow flex items-center gap-4">
-                  <div className="hero-line h-[2px] w-10 rounded-full bg-[#ffd21a]" />
-                  <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#00cfff] sm:text-sm">
-                    {t("hero.eyebrow")}
-                  </p>
-                </div>
-                {/* Title */}
-                <h1 className="hero-title mt-6 max-w-xl text-5xl font-black leading-[0.98] tracking-tight text-white sm:text-6xl lg:text-7xl">
-                  {t("hero.title")}
-                </h1>
-                {/* Description */}
-                <p className="hero-description mt-7 max-w-xl text-base leading-8 text-white/90 sm:text-lg">
-                  {t("hero.description")}
-                </p>
-                {/* Main actions */}
-                <div className="hero-buttons mt-8 flex flex-col gap-4 sm:flex-row">
-                  <Link
-                    href="/coaches"
-                    className="group inline-flex items-center justify-center gap-3 rounded-xl bg-[#ffd21a] px-7 py-4 text-sm font-bold text-[#003d24] shadow-lg shadow-black/20 transition duration-300 hover:-translate-y-0.5 hover:bg-[#ffe15c] hover:shadow-xl"
-                  >
-                    {t("hero.browseCoaches")}
-                    <span aria-hidden="true" className="cta-arrow inline-block transition-transform duration-300 group-hover:translate-x-1">
-                      →
-                    </span>
-                  </Link>
-                  <Link
-                    href="/gyms"
-                    className="group inline-flex items-center justify-center gap-3 rounded-xl border border-[#00cfff]/80 bg-[#003d24]/35 px-7 py-4 text-sm font-bold text-white backdrop-blur-sm transition duration-300 hover:-translate-y-0.5 hover:bg-[#00cfff]/15"
-                  >
-                    {t("hero.exploreGyms")}
-                    <span aria-hidden="true" className="cta-arrow cta-arrow-delay inline-block transition-transform duration-300 group-hover:translate-x-1">
-                      →
-                    </span>
-                  </Link>
-                </div>
-                {/* Mini features */}
-                <div className="hero-features mt-12 grid max-w-2xl gap-6 border-t border-[#00cfff]/30 pt-7 sm:grid-cols-3">
-                  <div className="hero-feature">
-                    <p className="font-bold text-white">
-                    {t("features.coaches.title")}
-                  </p>
-                    <p className="mt-1 text-xs leading-5 text-white/75">
-                      {t("features.coaches.description")}
-                    </p>
-                  </div>
-                  <div className="hero-feature hero-feature-2">
-                    <p className="font-bold text-white">
-                    {t("features.gyms.title")}
-                  </p>
-                    <p className="mt-1 text-xs leading-5 text-white/75">
-                      {t("features.gyms.description")}
-                    </p>
-                  </div>
-                  <div className="hero-feature hero-feature-3">
-                    <p className="font-bold text-white">
-                    {t("features.videos.title")}
-                  </p>
-                    <p className="mt-1 text-xs leading-5 text-white/75">
-                      {t("features.videos.description")}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+      {/* ==========================================
+          EDITORIAL HOME
+      ========================================== */}
 
-        {/* =====================================================
-            DISCOVERY CARDS
-        ===================================================== */}
-        <section className="mx-auto mt-12 w-full max-w-7xl px-6 sm:px-10 lg:px-12">
-          <div className="mb-7">
-            <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#007d36]">
-              RwandaFitness
-            </span>
-            <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#003d24]">
-              {t("discover.title")}
-            </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-7 text-[#52665b] sm:text-base">
-              {t("discover.description")}
-            </p>
-          </div>
-          <div className="grid gap-6 lg:grid-cols-3">
-            {/* COACHES */}
-            <Link
-              href="/coaches"
-              className="discovery-card group relative min-h-[300px] overflow-hidden rounded-3xl bg-[#003d24] shadow-sm ring-1 ring-[#00cfff]/25 transition hover:ring-[#00cfff]/60 duration-500 hover:-translate-y-1 hover:shadow-xl"
-            >
-              <Image
-                src="/home-coaches.png"
-                alt={t("features.coaches.imageAlt")}
-                fill
-                sizes="(max-width: 1024px) 100vw, 33vw"
-                className="object-cover transition duration-700 ease-out group-hover:scale-110"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#003d24]/80 via-[#007d36]/15 to-transparent transition duration-500 group-hover:from-[#003d24]/90" />
-              <div className="absolute inset-x-0 bottom-0 p-7 text-white">
-                <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#00cfff]/50 bg-[#007d36] text-lg shadow-sm transition duration-300 group-hover:-translate-y-1 group-hover:scale-105">
-                  💪
-                </div>
-                <h3 className="mt-4 text-2xl font-bold">
-                    {t("features.coaches.title")}
-                  </h3>
-                <p className="mt-2 max-w-sm text-sm leading-6 text-white/85">
-                  {t("features.coaches.description")}
-                </p>
-                <span className="mt-5 inline-flex rounded-lg bg-[#ffd21a] px-4 py-2 text-sm font-semibold text-[#003d24] transition duration-300 group-hover:translate-x-1">
-                  {t("features.coaches.action")} →
-                </span>
-              </div>
-            </Link>
-            {/* GYMS */}
-            <Link
-              href="/gyms"
-              className="discovery-card group relative min-h-[300px] overflow-hidden rounded-3xl bg-[#003d24] shadow-sm ring-1 ring-[#00cfff]/25 transition hover:ring-[#00cfff]/60 duration-500 hover:-translate-y-1 hover:shadow-xl"
-            >
-              <Image
-                src="/home-gyms.png"
-                alt={t("features.gyms.imageAlt")}
-                fill
-                sizes="(max-width: 1024px) 100vw, 33vw"
-                className="object-cover transition duration-700 ease-out group-hover:scale-110"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#003d24]/80 via-[#007d36]/15 to-transparent transition duration-500 group-hover:from-[#003d24]/90" />
-              <div className="absolute inset-x-0 bottom-0 p-7 text-white">
-                <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#00cfff]/50 bg-[#007d36] text-lg shadow-sm transition duration-300 group-hover:-translate-y-1 group-hover:scale-105">
-                  🏋️
-                </div>
-                <h3 className="mt-4 text-2xl font-bold">
-                    {t("features.gyms.title")}
-                  </h3>
-                <p className="mt-2 max-w-sm text-sm leading-6 text-white/85">
-                  {t("features.gyms.description")}
-                </p>
-                <span className="mt-5 inline-flex rounded-lg bg-[#ffd21a] px-4 py-2 text-sm font-semibold text-[#003d24] transition duration-300 group-hover:translate-x-1">
-                  {t("features.gyms.action")} →
-                </span>
-              </div>
-            </Link>
-            {/* VIDEOS */}
-            <Link
-              href="/videos"
-              className="discovery-card group relative min-h-[300px] overflow-hidden rounded-3xl bg-[#003d24] shadow-sm ring-1 ring-[#00cfff]/25 transition hover:ring-[#00cfff]/60 duration-500 hover:-translate-y-1 hover:shadow-xl"
-            >
-              <Image
-                src="/home-videos.png"
-                alt={t("features.videos.imageAlt")}
-                fill
-                sizes="(max-width: 1024px) 100vw, 33vw"
-                className="object-cover transition duration-700 ease-out group-hover:scale-110"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#003d24]/80 via-[#007d36]/15 to-transparent transition duration-500 group-hover:from-[#003d24]/90" />
-              <div className="absolute inset-x-0 bottom-0 p-7 text-white">
-                <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#00cfff]/50 bg-[#007d36] text-lg shadow-sm transition duration-300 group-hover:-translate-y-1 group-hover:scale-105">
-                  ▶
-                </div>
-                <h3 className="mt-4 text-2xl font-bold">
-                    {t("features.videos.title")}
-                  </h3>
-                <p className="mt-2 max-w-sm text-sm leading-6 text-white/85">
-                  {t("features.videos.description")}
-                </p>
-                <span className="mt-5 inline-flex rounded-lg bg-[#ffd21a] px-4 py-2 text-sm font-semibold text-[#003d24] transition duration-300 group-hover:translate-x-1">
-                  {t("features.videos.action")} →
-                </span>
-              </div>
-            </Link>
-          </div>
-        </section>
+      <HomeEditorial />
 
-        {/* =====================================================
-            FEATURED ARTICLES
-        ===================================================== */}
-        <div className="mx-auto w-full max-w-7xl px-6 sm:px-10 lg:px-12">
-          <FeaturedArticles />
+      {/* ==========================================
+          FEATURED ARTICLES
+      ========================================== */}
+
+      <FeaturedArticles />
+
+      {/* ==========================================
+          DISCOVER RWANDAFITNESS
+      ========================================== */}
+
+      <section className="mt-12">
+        <div className="mb-6">
+          <span className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#007D36]">
+            RwandaFitness
+          </span>
+
+          <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-[#003D24]">
+            {t("discover.title")}
+          </h2>
+
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#52665B]">
+            {t("discover.description")}
+          </p>
         </div>
 
-        {/* =====================================================
-            FINAL CTA
-        ===================================================== */}
-        <section className="mx-auto mt-12 w-full max-w-7xl px-6 sm:px-10 lg:px-12">
-          <div className="final-cta relative overflow-hidden rounded-3xl border border-[#00cfff]/20 bg-[#003d24] shadow-sm">
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_80%_20%,rgba(0,207,255,0.12),transparent_50%),linear-gradient(115deg,#00301b,#007d36_55%,#003d24)]" />
-            <div className="relative grid gap-8 px-8 py-12 text-white lg:grid-cols-[1.2fr_0.8fr] lg:items-center lg:px-12">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#00cfff]">
-                  RwandaFitness
-                </span>
-                <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">{t("cta.title")}</h2>
-                <p className="mt-4 max-w-2xl text-sm leading-7 text-white/90 sm:text-base">
-                  {t("cta.description")}
+        <div className="grid gap-6 md:grid-cols-2">
+          {discoveryItems.map((item) => (
+            <Link
+              key={item.key}
+              href={item.href}
+              className="group relative isolate flex min-h-[280px] flex-col justify-end overflow-hidden rounded-2xl bg-[#003D24] text-white shadow-sm sm:min-h-[320px]"
+            >
+              <Image
+                src={item.image}
+                alt={t(`features.${item.key}.imageAlt`)}
+                fill
+                sizes="(max-width: 768px) 100vw, 50vw"
+                className="-z-20 object-cover transition-transform duration-700 group-hover:scale-105"
+              />
+
+              <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#001B10] via-[#003D24]/60 to-transparent" />
+
+              <div className="p-6 sm:p-8">
+                <div className="mb-4 h-1 w-12 rounded-full bg-[#FFD21A]" />
+
+                <h3 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+                  {t(`features.${item.key}.title`)}
+                </h3>
+
+                <p className="mt-3 max-w-md text-sm leading-6 text-white/85">
+                  {t(`features.${item.key}.description`)}
                 </p>
-                <div className="mt-6 flex flex-wrap gap-x-6 gap-y-3 text-sm text-white/90">
-                  <span>✓ {t("cta.points.coaches")}</span>
-                  <span>✓ {t("cta.points.gyms")}</span>
-                  <span>✓ {t("cta.points.content")}</span>
-                </div>
+
+                <span className="mt-5 inline-flex items-center gap-3 rounded-lg bg-[#FFD21A] px-5 py-3 text-sm font-extrabold text-[#003D24] transition-colors group-hover:bg-white">
+                  {t(`features.${item.key}.action`)}
+                  <ArrowRight className="h-4 w-4" />
+                </span>
               </div>
-              <div className="flex flex-col gap-3 sm:flex-row lg:justify-end">
-                <Link href="/register" className="inline-flex justify-center rounded-xl bg-[#ffd21a] px-6 py-3.5 text-sm font-bold text-[#003d24] transition duration-300 hover:-translate-y-0.5 hover:bg-[#ffe15c] hover:shadow-lg">
-                  {t("cta.createAccount")}
-                </Link>
-                <Link href="/coaches" className="inline-flex justify-center rounded-xl border border-[#00cfff]/75 px-6 py-3.5 text-sm font-semibold text-white transition duration-300 hover:-translate-y-0.5 hover:bg-[#00cfff]/15">
-                  {t("cta.exploreCoaches")}
-                </Link>
-              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* ==========================================
+          COMMUNITY CTA
+      ========================================== */}
+
+      <section className="relative isolate mt-12 overflow-hidden rounded-2xl bg-gradient-to-br from-[#003D24] to-[#075C38] px-6 py-10 text-white sm:px-10 lg:px-12">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-24 -top-32 -z-10 h-96 w-96 rounded-full border-[60px] border-[#00CFFF]/10"
+        />
+
+        <div className="grid items-center gap-8 lg:grid-cols-[1fr_auto]">
+          <div>
+            <span className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#FFD21A]">
+              RwandaFitness
+            </span>
+
+            <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">
+              {t("cta.title")}
+            </h2>
+
+            <p className="mt-4 max-w-2xl text-sm leading-7 text-white/85 sm:text-base">
+              {t("cta.description")}
+            </p>
+
+            <div className="mt-5 flex flex-wrap gap-x-5 gap-y-3 text-sm font-semibold text-white/90">
+              {(["coaches", "gyms", "content"] as const).map(
+                (point) => (
+                  <span key={point} className="flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full bg-[#FFD21A]" />
+                    {t(`cta.points.${point}`)}
+                  </span>
+                ),
+              )}
             </div>
           </div>
-        </section>
-      </main>
 
-      <style>{`
-        .hero-image {
-          transform: scale(1.02);
-          animation: rfHeroMotion 16s ease-in-out infinite alternate;
-          will-change: transform;
-        }
-        @keyframes rfHeroMotion {
-          0% {
-            transform: scale(1.02) translate3d(0, 0, 0);
-          }
-          50% {
-            transform: scale(1.055) translate3d(-0.5%, -0.25%, 0);
-          }
-          100% {
-            transform: scale(1.035) translate3d(0.35%, 0.2%, 0);
-          }
-        }
-        .hero-glow {
-          animation: rfGlow 7s ease-in-out infinite;
-        }
-        @keyframes rfGlow {
-          0%, 100% {
-            opacity: 0.3;
-            transform: translateY(-50%) scale(0.9);
-          }
-          50% {
-            opacity: 0.65;
-            transform: translateY(-50%) scale(1.12);
-          }
-        }
-        .hero-line {
-          transform-origin: left center;
-          animation: rfLinePulse 3.5s ease-in-out infinite;
-        }
-        @keyframes rfLinePulse {
-          0%, 100% {
-            transform: scaleX(1);
-            opacity: 0.75;
-          }
-          50% {
-            transform: scaleX(1.45);
-            opacity: 1;
-          }
-        }
-        .hero-eyebrow {
-          opacity: 0;
-          animation: rfReveal 700ms ease-out 100ms forwards;
-        }
-        .hero-title {
-          opacity: 0;
-          animation: rfReveal 750ms ease-out 220ms forwards;
-        }
-        .hero-description {
-          opacity: 0;
-          animation: rfReveal 750ms ease-out 350ms forwards;
-        }
-        .hero-buttons {
-          opacity: 0;
-          animation: rfReveal 750ms ease-out 480ms forwards;
-        }
-        .hero-features {
-          opacity: 0;
-          animation: rfReveal 750ms ease-out 620ms forwards;
-        }
-        @keyframes rfReveal {
-          from {
-            opacity: 0;
-            transform: translateY(22px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-        .hero-feature {
-          animation: rfFeatureFloat 7s ease-in-out infinite;
-        }
-        .hero-feature-2 {
-          animation-delay: 1.1s;
-        }
-        .hero-feature-3 {
-          animation-delay: 2.2s;
-        }
-        @keyframes rfFeatureFloat {
-          0%, 88%, 100% {
-            transform: translateY(0);
-          }
-          94% {
-            transform: translateY(-3px);
-          }
-        }
-        .cta-arrow {
-          animation: rfArrowNudge 5s ease-in-out infinite;
-        }
-        .cta-arrow-delay {
-          animation-delay: 1.2s;
-        }
-        @keyframes rfArrowNudge {
-          0%, 82%, 100% {
-            transform: translateX(0);
-          }
-          88% {
-            transform: translateX(5px);
-          }
-          93% {
-            transform: translateX(1px);
-          }
-        }
-        .discovery-card {
-          will-change: transform;
-        }
-        .final-cta {
-          animation: rfCtaBreath 8s ease-in-out infinite;
-        }
-        @keyframes rfCtaBreath {
-          0%, 100% {
-            box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
-          }
-          50% {
-            box-shadow: 0 14px 35px rgb(0 125 54 / 0.2);
-          }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .hero-image, .hero-glow, .hero-line, .hero-feature, .cta-arrow, .final-cta {
-            animation: none !important;
-          }
-          .hero-eyebrow, .hero-title, .hero-description, .hero-buttons, .hero-features {
-            animation: none !important; opacity: 1 !important; transform: none !important;
-          }
-          .discovery-card, .discovery-card img {
-            transition: none !important;
-          }
-        }
-      `}</style>
+          <div className="flex flex-wrap gap-3 lg:flex-col">
+            <Link
+              href="/register"
+              className="inline-flex items-center justify-center gap-3 rounded-lg bg-[#FFD21A] px-6 py-3.5 text-sm font-extrabold text-[#003D24] transition-colors hover:bg-white"
+            >
+              {t("cta.createAccount")}
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+
+            <Link
+              href="/coaches"
+              className="inline-flex items-center justify-center rounded-lg border border-white/35 px-6 py-3.5 text-sm font-bold text-white transition-colors hover:bg-white/10"
+            >
+              {t("cta.exploreCoaches")}
+            </Link>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

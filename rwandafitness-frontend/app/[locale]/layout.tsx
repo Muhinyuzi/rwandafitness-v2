@@ -15,6 +15,7 @@ import "../globals.css";
 
 import Navbar from "@/components/Navbar";
 import Newsletter from "@/components/Newsletter";
+import PageContainer from "@/components/PageContainer";
 
 import {Link} from "@/i18n/navigation";
 import {routing} from "@/i18n/routing";
@@ -154,11 +155,9 @@ export default async function LocaleLayout({
                 MAIN CONTENT
             ========================================== */}
 
-            <main className="flex-1">
-              <div className="mx-auto w-full max-w-6xl px-6 py-6">
-                {children}
-              </div>
-            </main>
+            <PageContainer>
+              {children}
+            </PageContainer>
 
 
             {/* ==========================================
@@ -172,16 +171,16 @@ export default async function LocaleLayout({
                 FOOTER
             ========================================== */}
 
-            <footer className="border-t border-[#00CFFF]/20 bg-[#075C38] text-white">
-              <div className="mx-auto grid w-full max-w-7xl gap-10 px-6 py-12 sm:px-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-center lg:px-12">
+            <footer className="border-t-2 border-[#00CFFF] bg-[#075C38] text-white">
+              <div className="mx-auto grid w-full max-w-[1600px] gap-10 px-6 py-12 sm:grid-cols-2 sm:px-10 lg:grid-cols-[1.5fr_1fr_1fr] lg:px-12">
 
                 {/* BRAND */}
 
-                <div className="max-w-xl">
+                <div>
                   <Link
                     href="/"
                     aria-label="RwandaFitness"
-                    className="inline-flex flex-col items-center transition duration-300 hover:opacity-90 sm:items-start"
+                    className="inline-flex transition-opacity duration-300 hover:opacity-80"
                   >
                     <Image
                       src="/logo-rwandafitness-v8.png"
@@ -191,68 +190,109 @@ export default async function LocaleLayout({
                       sizes="(max-width: 640px) 220px, 280px"
                       className="h-auto w-[220px] object-contain sm:w-[280px]"
                     />
-
-                    <span className="mt-[-6px] text-center text-[8px] font-bold uppercase tracking-[0.24em] text-white/80 sm:ml-8 sm:text-[9px]">
-                      STRONGER • BETTER • LIFE
-                    </span>
                   </Link>
 
-                  <p className="mt-6 font-serif text-lg font-bold italic text-[#FFD21A]">
+                  <p className="mt-5 text-lg font-extrabold italic text-[#FFD21A]">
                     Q.E.D. — {t("footer.qed")}
                   </p>
 
-                  <p className="mt-3 max-w-md text-sm leading-7 text-white/80">
+                  <p className="mt-3 max-w-sm text-sm leading-7 text-white/80">
                     {t("footer.description")}
                   </p>
+
+                  <div className="mt-6 flex gap-1.5">
+                    <span className="h-1 w-10 -skew-x-12 rounded-sm bg-[#00CFFF]" />
+                    <span className="h-1 w-6 -skew-x-12 rounded-sm bg-[#FFD21A]" />
+                    <span className="h-1 w-3 -skew-x-12 rounded-sm bg-white/70" />
+                  </div>
                 </div>
 
+                {/* EXPLORE */}
 
-                {/* FOOTER NAVIGATION */}
+                <nav aria-label={locale === "rw" ? "Shakisha" : "Explore"}>
+                  <h2 className="mb-5 text-sm font-extrabold uppercase italic tracking-widest text-[#00CFFF]">
+                    {locale === "rw" ? "Shakisha" : "Explore"}
+                  </h2>
 
-                <nav
-                  aria-label={t("footer.navigationLabel")}
-                  className="flex flex-wrap items-center gap-x-7 gap-y-4 lg:justify-end"
-                >
-                  <Link
-                    href="/articles"
-                    className="font-serif text-base font-bold italic text-white transition duration-300 hover:text-[#FFD21A]"
-                  >
-                    {t("footer.links.articles")}
-                  </Link>
+                  <div className="flex flex-col items-start gap-3">
+                    {[
+                      {
+                        href: "/articles" as const,
+                        label: t("footer.links.articles"),
+                      },
+                      {
+                        href: "/videos" as const,
+                        label: locale === "rw" ? "Amashusho" : "Videos",
+                      },
+                      {
+                        href: "/coaches" as const,
+                        label: t("footer.links.coaches"),
+                      },
+                      {
+                        href: "/gyms" as const,
+                        label: t("footer.links.gyms"),
+                      },
+                    ].map((item) => (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className="group inline-flex items-center gap-3 text-sm font-semibold text-white/90 transition-colors duration-300 hover:text-[#00CFFF]"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="h-1.5 w-1.5 -skew-x-12 bg-[#FFD21A] transition-transform duration-300 motion-safe:group-hover:translate-x-1"
+                        />
 
-                  <Link
-                    href="/coaches"
-                    className="font-serif text-base font-bold italic text-white transition duration-300 hover:text-[#FFD21A]"
-                  >
-                    {t("footer.links.coaches")}
-                  </Link>
+                        {item.label}
+                      </Link>
+                    ))}
+                  </div>
+                </nav>
 
-                  <Link
-                    href="/gyms"
-                    className="font-serif text-base font-bold italic text-white transition duration-300 hover:text-[#FFD21A]"
-                  >
-                    {t("footer.links.gyms")}
-                  </Link>
+                {/* RWANDAFITNESS */}
 
-                  <Link
-                    href="/about"
-                    className="font-serif text-base font-bold italic text-white transition duration-300 hover:text-[#FFD21A]"
-                  >
-                    {t("footer.links.about")}
-                  </Link>
+                <nav aria-label="RwandaFitness">
+                  <h2 className="mb-5 text-sm font-extrabold uppercase italic tracking-widest text-[#00CFFF]">
+                    RwandaFitness
+                  </h2>
+
+                  <div className="flex flex-col items-start gap-3">
+                    {[
+                      {
+                        href: "/about" as const,
+                        label: t("footer.links.about"),
+                      },
+                      {
+                        href: "/contact" as const,
+                        label: locale === "rw" ? "Twandikire" : "Contact us",
+                      },
+                    ].map((item) => (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className="group inline-flex items-center gap-3 text-sm font-semibold text-white/90 transition-colors duration-300 hover:text-[#00CFFF]"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="h-1.5 w-1.5 -skew-x-12 bg-[#FFD21A] transition-transform duration-300 motion-safe:group-hover:translate-x-1"
+                        />
+
+                        {item.label}
+                      </Link>
+                    ))}
+                  </div>
                 </nav>
               </div>
 
+              {/* COPYRIGHT */}
 
-              {/* ======================================
-                  COPYRIGHT
-              ====================================== */}
-
-              <div className="border-t border-white/15 bg-[#064D30] px-6 py-4 text-center text-xs tracking-wide text-white/75">
-                {t("footer.copyright", {
-                  startYear: 2019,
-                  currentYear,
-                })}
+              <div className="border-t border-white/10 bg-[#003D24] px-6 py-5 text-center">
+                <p className="text-xs tracking-wide text-white/75">
+                  {t("footer.copyright", {
+                    startYear: 2019,
+                    currentYear,
+                  })}
+                </p>
               </div>
             </footer>
 
