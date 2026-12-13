@@ -1,0 +1,22 @@
+[Unit]
+Description=RwandaFitness Next.js Frontend
+After=network.target
+
+[Service]
+Type=simple
+User=rwandafitness
+
+WorkingDirectory=/home/rwandafitness/rwandafitness-v2/rwandafitness-frontend
+
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=HOSTNAME=127.0.0.1
+
+ExecStart=/usr/bin/npm start
+
+Restart=always
+RestartSec=3
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target

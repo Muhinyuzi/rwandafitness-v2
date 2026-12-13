@@ -18,7 +18,7 @@
     "closeMenu": "Funga menu",
 
     "language": "Ururimi",
-    
+
     "roles": {
       "coach": "Umutoza",
       "client": "Umukiliya",
@@ -861,7 +861,7 @@
       "generic": "Habaye ikibazo. Ongera ugerageze."
     }
   },
-  
+
   "NewsletterConfirm": {
     "label": "Amakuru ya RwandaFitness",
     "title": "Emeza ko wiyandikishije",
@@ -878,7 +878,7 @@
       "generic": "Habaye ikibazo. Ongera ugerageze."
     }
   },
-  
+
   "NewsletterUnsubscribe": {
     "label": "Amakuru ya RwandaFitness",
     "title": "Hagarika kwakira amakuru yacu",
@@ -895,7 +895,7 @@
       "generic": "Habaye ikibazo. Ongera ugerageze."
     }
   },
-  
+
   "HomeEditorial": {
     "latestUpdates": "Amakuru mashya",
     "topStory": "Inkuru nyamukuru",
@@ -908,6 +908,282 @@
     "allVideos": "Video zose",
     "originalsDescription": "Ibiganiro byihariye, inkuru zitera imbaraga n'amashusho ajyanye n'imyitozo ngororamubiri mu Rwanda.",
     "loading": "Turimo gutegura amakuru mashya..."
-  } 
+  } ,
+
+  "Contests": {
+    "metadata": {
+      "title": "Amarushanwa ya Fitness | RwandaFitness",
+      "description": "Gerageza ubumenyi bwawe kuri fitness, itabire amarushanwa kandi ugire amahirwe yo gutsindira ibihembo."
+    },
+    "header": {
+      "badge": "Amarushanwa ya RwandaFitness",
+      "title": "Gerageza ubumenyi bwawe. Tsindira ibihembo.",
+      "description": "Gerageza ubumenyi bwawe, menya abafatanyabikorwa bacu kandi ube umwe mu bagize umuryango wa RwandaFitness.",
+      "slogan": "Kina • Iga • Tsinda"
+    },
+    "list": {
+      "title": "Menya amarushanwa",
+      "featured": "Amarushanwa yihariye",
+      "current": "Amarushanwa arimo kuba",
+      "upcoming": "Amarushanwa ateganyijwe",
+      "past": "Amarushanwa yarangiye",
+      "all": "Amarushanwa yose",
+      "empty": "Nta marushanwa ahari muri iki gihe.",
+      "previous": "Urupapuro rubanza",
+      "next": "Urupapuro rukurikira"
+    },
+    "card": {
+      "featured": "Irushanwa ryihariye",
+      "quiz": "Ibibazo kuri fitness",
+      "questions": "{count, plural, one {Ikibazo #} other {Ibibazo #}}",
+      "prizes": "{count, plural, one {Igihembo #} other {Ibihembo #}}",
+      "startsAt": "Rizatangira ku wa {date}",
+      "endsAt": "Rizarangira ku wa {date}",
+      "viewDetails": "Reba irushanwa",
+      "participate": "Itabire irushanwa"
+    },
+    "statuses": {
+      "draft": "Ririmo gutegurwa",
+      "published": "Ryamaze gutangazwa",
+      "upcoming": "Rizatangira vuba",
+      "open": "Rirafunguye",
+      "closed": "Ryafunzwe",
+      "completed": "Ryarangiye",
+      "canceled": "Ryahagaritswe",
+      "resultsPending": "Ibisubizo birategerejwe",
+      "resultsFinalized": "Ibisubizo bya nyuma"
+    },
+    "countdown": {
+      "startsIn": "Igihe gisigaye ngo irushanwa ritangire",
+      "endsIn": "Igihe gisigaye ngo irushanwa rirangire",
+      "drawIn": "Igihe gisigaye ngo tombola ibe",
+      "days": "Iminsi",
+      "hours": "Amasaha",
+      "minutes": "Iminota",
+      "seconds": "Amasegonda",
+      "ended": "Iri rushanwa ryarangiye."
+    },
+    "detail": {
+      "overview": "Ibyerekeye iri rushanwa",
+      "howItWorks": "Uko irushanwa rikora",
+      "stepOne": "Soma amabwiriza y'irushanwa.",
+      "stepTwo": "Subiza ibibazo byose.",
+      "stepThree": "Ohereza ibisubizo byawe.",
+      "stepFour": "Reba ibisubizo byawe irushanwa rimaze gufungwa.",
+      "startsAt": "Itariki yo gutangira",
+      "endsAt": "Itariki yo gufunga",
+      "drawAt": "Itariki ya tombola",
+      "minimumScore": "Amanota fatizo asabwa",
+      "maximumScore": "Amanota ntarengwa",
+      "questionsCount": "Umubare w'ibibazo",
+      "eligibility": "Ibisabwa kugira ngo wemererwe",
+      "alreadyParticipated": "Wamaze kwitabira iri rushanwa.",
+      "loginRequired": "Banza winjire muri konti yawe kugira ngo witabire iri rushanwa.",
+      "notStarted": "Iri rushanwa ntiraratangira.",
+      "notOpen": "Iri rushanwa ntirifunguye ngo uryitabire.",
+      "drawDatePending": "Bizatangazwa nyuma",
+      "information": "Amakuru y'irushanwa",
+      "timezone": "Amatariki n'amasaha yose ni ay'i Kigali (UTC+2).",
+      "minimumScoreDescription": "Ugomba kubona nibura aya manota kugira ngo wemererwe kujya muri tombola y'ibihembo."
+    },
+    "prizes": {
+      "title": "Ibihembo ushobora gutsindira",
+      "description": "Menya ibihembo biteganyijwe muri iri rushanwa.",
+      "quantity": "Umubare: {count}",
+      "estimatedValue": "Agaciro kagereranyijwe",
+      "providedBy": "Byatanzwe na {name}",
+      "empty": "Nta bihembo biratangazwa."
+    },
+    "sponsors": {
+      "title": "Abaterankunga n'abafatanyabikorwa bacu",
+      "description": "Menya abafatanyabikorwa bashyigikiye iri rushanwa.",
+      "visitWebsite": "Sura urubuga",
+      "viewGym": "Reba gym",
+      "viewCoach": "Reba umutoza",
+      "empty": "Nta baterankunga baratangazwa."
+    },
+    "rules": {
+      "title": "Amabwiriza y'irushanwa",
+      "description": "Soma amabwiriza witonze mbere yo kwitabira irushanwa.",
+      "accept": "Nasomye kandi nemeye amabwiriza y'irushanwa.",
+      "required": "Ugomba kwemera amabwiriza y'irushanwa kugira ngo uryitabire.",
+      "acceptanceTitle": "Amategeko y'irushanwa",
+      "acceptanceDescription": "Soma kandi wemere amategeko y'irushanwa mbere yo kohereza ibisubizo byawe.",
+      "hideRules": "Hisha amategeko y'irushanwa",
+      "accepted": "Wemeye amategeko y'irushanwa.",
+      "submissionBlocked": "Ntushobora kohereza ibisubizo byawe igihe amategeko y'irushanwa ataraboneka."
+    },
+    "quiz": {
+      "title": "Ibibazo kuri fitness",
+      "description": "Hitamo igisubizo kimwe kuri buri kibazo.",
+      "question": "Ikibazo cya {current} kuri {total}",
+      "points": "{count, plural, one {Inota #} other {Amanota #}}",
+      "progress": "Wasubije ibibazo {answered} kuri {total}",
+      "previous": "Ikibazo kibanza",
+      "next": "Ikibazo gikurikira",
+      "review": "Ongera urebe ibisubizo byawe",
+      "submit": "Ohereza ibisubizo",
+      "submitting": "Ibisubizo byawe birimo koherezwa...",
+      "unanswered": "Subiza ibibazo byose mbere yo kohereza.",
+      "confirmTitle": "Uremeza ko ushaka kohereza ibisubizo byawe?",
+      "confirmDescription": "Ntuzashobora guhindura ibisubizo byawe bimaze koherezwa neza.",
+      "confirmSubmit": "Emeza kohereza",
+      "checkingParticipation": "Turimo kugenzura niba waritabiriye...",
+      "submissionUncertain": "Ntitwashoboye kwemeza ko ibisubizo byawe byakiriwe. Banza urebe niba waritabiriye mbere yo kongera kugerageza.",
+      "empty": "Nta bibazo bihari muri iki gihe.",
+      "progressTitle": "Aho ugeze mu irushanwa",
+      "questionNavigation": "Kugenda mu bibazo",
+      "answered": "Cyashubijwe",
+      "current": "Ikibazo urimo",
+      "unansweredStatus": "Nticyashubijwe",
+      "allAnswered": "Ibibazo byose byashubijwe.",
+      "remainingQuestions": "{count, plural, one {Hasigaye ikibazo #} other {Hasigaye ibibazo #}}",
+      "selectAnswer": "Hitamo igisubizo kimwe muri ibi bikurikira.",
+      "answerSelected": "Igisubizo cyatoranyijwe.",
+      "noAnswerSelected": "Nta gisubizo urahitamo.",
+      "questionImage": "Ifoto y'ikibazo cya {number}",
+      "imageUnavailable": "Ifoto y'ikibazo ntiboneka.",
+      "reviewTitle": "Suzuma ibisubizo byawe",
+      "reviewDescription": "Suzuma neza ibisubizo byawe mbere yo kubyohereza.",
+      "editAnswer": "Hindura",
+      "editQuestion": "Hindura igisubizo cy'ikibazo cya {number}",
+      "yourAnswer": "Igisubizo wahisemo",
+      "reviewNotice": "Uracyashobora guhindura ibisubizo byawe mbere yo kubyohereza. Numara kubyohereza, ntuzongera kubihindura.",
+      "startQuiz": "Tangira irushanwa",
+      "startDescription": "Subiza ibibazo, usuzume ibisubizo byawe kandi wemere amategeko y'irushanwa mbere yo kubyohereza.",
+      "singleParticipationNotice": "Ushobora kwitabira irushanwa inshuro imwe gusa. Suzuma neza ibisubizo byawe byose mbere yo kubyohereza.",
+      "invalidQuiz": "Iri rushanwa ntiriboneka muri iki gihe. Ongera ugerageze nyuma.",
+      "goToUnanswered": "Jya ku bibazo bitarasubizwa",
+      "backToQuestions": "Subira ku bibazo",
+      "finalSubmissionNotice": "Numara kohereza ibisubizo byawe, ntuzongera kubihindura. Menya neza ko wasubije ibibazo byose kandi wemeye amategeko y'irushanwa.",
+      "submissionUncertainTitle": "Kwitabira irushanwa ntibiremezwa",
+      "authenticationDescription": "Injira muri konti yawe ya RwandaFitness kugira ngo witabire iri rushanwa.",
+      "alreadySubmittedDescription": "Kwitabira kwawe kwamaze kwandikwa. Ntushobora kongera kwitabira iri rushanwa.",
+      "rulesChanged": "Amategeko y'irushanwa yahindutse. Ongera ufungure iyi paji kugira ngo usome amategeko mashya. Ibisubizo byawe bizatakara.",
+      "guestAccessNotice": "Ushobora gutangira gusubiza ibibazo udafite konti. Uzakenera kwinjira muri konti yawe cyangwa kuyifungura igihe uzaba ushaka kohereza ibisubizo byawe.",
+      "questionsChanged": "Ibibazo by'irushanwa byahindutse. Ongera ufungure iyi paji kugira ngo ubone ibibazo bishya. Ibisubizo byawe bizatakara.",
+      "draftSaveFailed": "Ibisubizo byawe ntibyashoboye kubikwa. Emerera mushakisha yawe kubika amakuru, wongere ugerageze."
+    },
+
+    "draft": {
+      "restoreTitle": "Urashaka kugarura ibisubizo byawe?",
+      "restoreDescription": "Urashaka kugarura ibisubizo wabitse mbere yo kwinjira muri konti yawe?",
+      "restore": "Garura ibisubizo",
+      "continueWithAccount": "Komeza ukoresheje ibisubizo byo muri konti yawe",
+      "transferFailed": "Ntibyashobotse kwimura ibisubizo byawe. Ongera ugerageze cyangwa ukomeze ukoreshe ibisubizo bibitswe kuri konti yawe.",
+      "conflictTitle": "Hitamo ibisubizo ushaka kugumana",
+      "conflictDescription": "Usanzwe ufite ibisubizo wabitswe kuri iri rushanwa. Hitamo ibisubizo ushaka gukomeza gukoresha.",
+      "replaceWithGuest": "Koresha ibisubizo byo mbere yo kwinjira",
+      "replaceWarning": "Ibisubizo bibitswe kuri konti yawe bizasimbuzwa ibyo watanze mbere yo kwinjira. Wizeye ko ushaka gukomeza?",
+      "confirmReplacement": "Yego, simbuza ibisubizo byanjye",
+      "cancelReplacement": "Reka"
+    },
+
+    "confirmation": {
+      "title": "Ibisubizo byawe byakiriwe!",
+      "description": "Urakoze kwitabira iri rushanwa rya RwandaFitness.",
+      "resultsPending": "Ibisubizo byawe bizaboneka irushanwa rimaze gufungwa.",
+      "submittedAt": "Byoherejwe ku wa {date}",
+      "reference": "Nimero y'ubwitabire: {id}",
+      "viewParticipation": "Reba ubwitabire bwanjye",
+      "browseContests": "Reba andi marushanwa"
+    },
+    "myParticipations": {
+      "title": "Amarushanwa nitabiriye",
+      "description": "Kurikirana amarushanwa witabiriye, ibisubizo byawe n'ibihembo.",
+      "emptyTitle": "Nta rushanwa uritabira",
+      "emptyDescription": "Reba amarushanwa yacu maze witabire irushanwa ryawe rya mbere.",
+      "submittedAt": "Waritabiriye ku wa {date}",
+      "viewContest": "Reba irushanwa",
+      "viewResults": "Reba ibisubizo byanjye",
+      "resultsPending": "Ibisubizo ntibiraboneka"
+    },
+    "results": {
+      "title": "Ibisubizo byanjye by'irushanwa",
+      "score": "Amanota yawe",
+      "scoreValue": "{score} / {maximum}",
+      "percentage": "Amanota ku ijana",
+      "minimumScore": "Amanota fatizo asabwa",
+      "eligibility": "Kwemererwa kwitabira tombola",
+      "eligible": "Wujuje ibisabwa",
+      "notEligible": "Ntiwujuje ibisabwa",
+      "pendingEligibility": "Kwemererwa biracyategerejwe",
+      "eligibleDescription": "Wujuje ibisabwa kugira ngo witabire tombola y'ibihembo.",
+      "notEligibleDescription": "Ntiwujuje ibisabwa kugira ngo witabire tombola y'ibihembo.",
+      "pendingTitle": "Ibisubizo ntibiraboneka",
+      "pendingDescription": "Amanota yawe no kumenya niba wujuje ibisabwa bizaboneka irushanwa rimaze gufungwa.",
+      "drawPending": "Tombola y'ibihembo iracyategerejwe.",
+      "publicationPending": "Ibisubizo bya nyuma bijyanye n'igihembo cyawe ntibiratangazwa.",
+      "winnerTitle": "Turagushimira! Watsindiye igihembo.",
+      "winnerDescription": "Uri umwe mu batsinze iri rushanwa batangajwe ku mugaragaro.",
+      "notWinnerTitle": "Nta gihembo watsindiye",
+      "notWinnerDescription": "Urakoze kwitabira. Reba andi marushanwa yacu kugira ngo ubone andi mahirwe.",
+      "prizeDelivered": "Igihembo cyatanzwe",
+      "prizePending": "Gutanga igihembo biracyategerejwe",
+      "finalized": "Ibisubizo bya nyuma byemejwe",
+      "finalizedAt": "Byemejwe ku wa {date}"
+    },
+    "winners": {
+      "title": "Abatsinze irushanwa",
+      "description": "Menya abatsinze iri rushanwa batangajwe ku mugaragaro.",
+      "pendingTitle": "Abatsinze ntibaratangazwa",
+      "pendingDescription": "Garuka hano kureba abatsinze igihe bazaba batangajwe.",
+      "emptyTitle": "Nta batsinze batangajwe",
+      "emptyDescription": "Ibisubizo bya nyuma byemejwe kandi nta batsinze bari ku rutonde.",
+      "publishedAt": "Byatangajwe ku wa {date}",
+      "delivered": "Igihembo cyatanzwe",
+      "pendingDelivery": "Gutanga igihembo biracyategerejwe",
+      "finalized": "Ibisubizo bya nyuma byemejwe",
+      "provisional": "Gutangaza abatsinze biracyakomeje."
+    },
+    "actions": {
+      "participate": "Itabire irushanwa",
+      "login": "Injira",
+      "register": "Fungura konti",
+      "backToContests": "Subira ku marushanwa",
+      "backToContest": "Subira ku irushanwa",
+      "myParticipations": "Amarushanwa nitabiriye",
+      "viewResults": "Reba ibisubizo",
+      "viewWinners": "Reba abatsinze",
+      "readRules": "Soma amabwiriza",
+      "retry": "Ongera ugerageze",
+      "refresh": "Vugurura",
+      "cancel": "Hagarika",
+      "close": "Funga",
+      "share": "Sangiza abandi iri rushanwa",
+      "copyLink": "Koporora link",
+      "linkCopied": "Link yakoporowe!",
+      "checkParticipation": "Genzura ubwitabire bwanjye"
+    },
+    "states": {
+      "loading": "Birimo gufungurwa...",
+      "loadingContests": "Amarushanwa arimo gufungurwa...",
+      "loadingContest": "Irushanwa ririmo gufungurwa...",
+      "loadingParticipation": "Amakuru y'ubwitabire bwawe arimo gufungurwa...",
+      "loadingResults": "Ibisubizo birimo gufungurwa...",
+      "loadingWinners": "Urutonde rw'abatsinze rurimo gufungurwa...",
+      "notFound": "Irushanwa ntiryabonetse.",
+      "noImage": "Nta foto ihari",
+      "unavailable": "Ntibiboneka muri iki gihe"
+    },
+    "errors": {
+      "generic": "Habaye ikibazo. Ongera ugerageze.",
+      "network": "Ntibyashobotse guhuza n'urubuga. Genzura interineti yawe.",
+      "server": "Serivisi ntiri gukora muri aka kanya. Ongera ugerageze nyuma.",
+      "authentication_required": "Banza winjire muri konti yawe kugira ngo ukomeze.",
+      "unauthorized": "Ugomba kongera kwinjira muri konti yawe.",
+      "forbidden": "Ntiwemerewe gukora iki gikorwa.",
+      "contest_not_found": "Iri rushanwa ntiryabonetse.",
+      "already_participated": "Wamaze kwitabira iri rushanwa.",
+      "contest_not_started": "Iri rushanwa ntiraratangira.",
+      "contest_ended": "Iri rushanwa ryarangiye.",
+      "contest_unavailable": "Iri rushanwa ntiriboneka muri iki gihe.",
+      "validation": "Genzura amakuru watanze.",
+      "rateLimited": "Woherereje ubusabe bwinshi. Ongera ugerageze nyuma.",
+      "loadFailed": "Ntibyashobotse gufungura amakuru wasabye.",
+      "submitFailed": "Ntibyashobotse kohereza ibisubizo byawe.",
+      "shareFailed": "Ntibyashobotse gusangiza abandi iri rushanwa."
+    }
+  }
 
 }

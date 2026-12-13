@@ -1380,21 +1380,14 @@ export default function CoachDetailPage() {
 
       window.setTimeout(() => {
 
-        document
+        const visibleForm = Array.from(
+          document.querySelectorAll<HTMLElement>("[data-coaching-request]"),
+        ).find((element) => element.getClientRects().length > 0);
 
-          .getElementById(
-
-            "coaching-request",
-
-          )
-
-          ?.scrollIntoView({
-
-            behavior: "smooth",
-
-            block: "center",
-
-          });
+        visibleForm?.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        });
 
       }, 100);
 
@@ -1800,11 +1793,11 @@ export default function CoachDetailPage() {
 
 
 
-  const RequestForm = () => (
+  const requestForm = (
 
     <div
 
-      id="coaching-request"
+      data-coaching-request
 
       className="rounded-3xl border border-[#007D36]/20 bg-[#F0FAF4] p-5 sm:p-6"
 
@@ -2544,7 +2537,7 @@ export default function CoachDetailPage() {
 
           <div className="mt-5 lg:hidden">
 
-            <RequestForm />
+            {requestForm}
 
           </div>
 
@@ -3594,7 +3587,7 @@ export default function CoachDetailPage() {
 
               <div className="mt-5">
 
-                <RequestForm />
+                {requestForm}
 
               </div>
 

@@ -40,6 +40,7 @@ urlpatterns = [
     path("api/videos/",   include("videos.urls"),),
     path("api/notifications/", include("notifications.urls"),),
     path("api/newsletter/", include("newsletter.urls")),
+    path("api/contests/", include("contests.urls"),),
     
     
     

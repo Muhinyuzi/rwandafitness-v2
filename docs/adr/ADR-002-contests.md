@@ -132,3 +132,43 @@ Un quiz codé en dur est rejeté : il ne permet pas la gestion récurrente des c
 ## Références et limites
 
 Application `contests`, `gyms.models.Gym`, `coaches.models.CoachProfile`, historique de développement et capture admin du 12 décembre 2026. Branche proposée : `feature/contests` (nom effectif à vérifier). ADR rédigé sans inspection directe du dépôt ; les routes et services futurs sont des décisions de conception, pas des fonctionnalités disponibles.
+
+## Contest duplication service
+
+Implemented: 2026-12-12
+
+Service:
+- contests/services/duplication.py
+- duplicate_contest(contest_id, created_by)
+
+Architecture decisions:
+- Atomic database transaction.
+- New unique contest slug.
+- New contest always created as DRAFT.
+- Original contest duration preserved.
+- Start, end and draw dates recalculated.
+- Featured status disabled by default.
+- Existing sponsors and media files reused.
+- Independent prize, question and choice records.
+- English and Kinyarwanda translations preserved.
+- Correct answers and explanations preserved.
+- Participations, draws, winners and analytics excluded.
+
+Django Admin actions:
+- Validate selected contests
+- Publish selected contests
+- Duplicate selected contests
+
+Manual validation:
+- Original contest successfully published.
+- Contest successfully duplicated.
+- Duplicated contest passed publication validation.
+- Original contest remains published.
+- Duplicated contest remains in DRAFT.
+
+Remaining work:
+- Automated duplication tests.
+- Transaction rollback tests.
+- Concurrent modification protection.
+- Dedicated publication permissions.
+- Shared media lifecycle management.

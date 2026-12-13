@@ -119,3 +119,9 @@ celerybeat.pid
 __pypackages__/
 
 sqlite_backup.json
+
+# Next.js generated TypeScript declarations
+next-env.d.ts
+
+# Temporary Swagger validation report
+swagger_report.txt

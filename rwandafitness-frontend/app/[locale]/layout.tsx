@@ -1,4 +1,3 @@
-
 import type {Metadata} from "next";
 import type {ReactNode} from "react";
 import Image from "next/image";
@@ -76,6 +75,11 @@ export async function generateMetadata({
   });
 
   return {
+    metadataBase: new URL(
+      process.env.NEXT_PUBLIC_SITE_URL ??
+      "http://localhost:3000",
+    ),
+
     title: {
       default: t("title"),
       template: `%s | ${t("title")}`,

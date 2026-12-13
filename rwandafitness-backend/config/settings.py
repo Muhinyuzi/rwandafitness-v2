@@ -127,6 +127,7 @@ INSTALLED_APPS = [
     "notifications",
     "newsletter",
     "ai_content",
+    "contests.apps.ContestsConfig",
 ]
 
 
@@ -291,7 +292,6 @@ REST_FRAMEWORK = {
 
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework.authentication.TokenAuthentication",
-        "rest_framework.authentication.SessionAuthentication",
     ],
 
     "DEFAULT_PERMISSION_CLASSES": [
@@ -427,6 +427,22 @@ SPECTACULAR_SETTINGS = {
     "DESCRIPTION": "Official API for RwandaFitness",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+
+    "SWAGGER_UI_SETTINGS": {
+        "deepLinking": True,
+        "persistAuthorization": False,
+        "displayRequestDuration": True,
+    },
+
+    "ENUM_NAME_OVERRIDES": {
+        "ContestStatusEnum": [
+            ("draft", "Draft"),
+            ("published", "Published"),
+            ("closed", "Closed"),
+            ("completed", "Completed"),
+            ("canceled", "Canceled"),
+        ],
+    },
 }
 
 # ==========================================================
@@ -474,4 +490,15 @@ NEWSLETTER_STALE_DELIVERY_MINUTES = int(
 
 EMAIL_TIMEOUT = int(
     os.getenv("EMAIL_TIMEOUT", "30")
+)
+
+# ==========================================================
+# CONTESTS CONFIGURATION
+# ==========================================================
+
+CONTESTS_AUTOMATION_ENABLED = (
+    os.getenv(
+        "CONTESTS_AUTOMATION_ENABLED",
+        "false",
+    ).strip().lower() == "true"
 )

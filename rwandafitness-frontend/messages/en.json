@@ -201,7 +201,7 @@
 
     "founder": "Founded by Jean Claude Muhinyuzi"
   }
- }, 
+ },
 
   "ArticlesPage": {
     "header": {
@@ -546,7 +546,7 @@
       "count": "{count, plural, one {# video} other {# videos}}"
     }
   },
-   
+
   "Gyms": {
     "title": "Discover Gyms",
     "description": "Explore gyms and fitness spaces across Rwanda.",
@@ -820,7 +820,7 @@
       "rw": "Kinyarwanda",
       "all": "All languages"
     }
-  },  
+  },
 
   "NotificationsPage": {
     "title": "Notifications",
@@ -876,7 +876,7 @@
       "generic": "Something went wrong. Please try again."
     }
   },
-  
+
   "NewsletterUnsubscribe": {
     "label": "RwandaFitness Newsletter",
     "title": "Unsubscribe from our newsletter",
@@ -893,7 +893,7 @@
       "generic": "Something went wrong. Please try again."
     }
   },
-  
+
   "HomeEditorial": {
     "latestUpdates": "Latest updates",
     "topStory": "Top story",
@@ -906,6 +906,282 @@
     "allVideos": "All videos",
     "originalsDescription": "Original interviews, inspiring stories and exclusive fitness content from Rwanda.",
     "loading": "Loading the latest content..."
-  }  
+  },
+
+  "Contests": {
+    "metadata": {
+      "title": "Fitness Contests | RwandaFitness",
+      "description": "Test your fitness knowledge, participate in contests and get a chance to win prizes."
+    },
+    "header": {
+      "badge": "RwandaFitness Contests",
+      "title": "Challenge yourself. Win prizes.",
+      "description": "Test your knowledge, discover our partners and join the RwandaFitness community.",
+      "slogan": "Play • Learn • Win"
+    },
+    "list": {
+      "title": "Explore contests",
+      "featured": "Featured contests",
+      "current": "Open contests",
+      "upcoming": "Upcoming contests",
+      "past": "Past contests",
+      "all": "All contests",
+      "empty": "No contests are available at the moment.",
+      "previous": "Previous page",
+      "next": "Next page"
+    },
+    "card": {
+      "featured": "Featured",
+      "quiz": "Fitness quiz",
+      "questions": "{count, plural, one {# question} other {# questions}}",
+      "prizes": "{count, plural, one {# prize} other {# prizes}}",
+      "startsAt": "Starts on {date}",
+      "endsAt": "Ends on {date}",
+      "viewDetails": "View contest",
+      "participate": "Participate now"
+    },
+    "statuses": {
+      "draft": "Draft",
+      "published": "Published",
+      "upcoming": "Coming soon",
+      "open": "Open",
+      "closed": "Closed",
+      "completed": "Completed",
+      "canceled": "Canceled",
+      "resultsPending": "Results pending",
+      "resultsFinalized": "Final results"
+    },
+    "countdown": {
+      "startsIn": "Contest starts in",
+      "endsIn": "Contest ends in",
+      "drawIn": "Draw scheduled in",
+      "days": "Days",
+      "hours": "Hours",
+      "minutes": "Minutes",
+      "seconds": "Seconds",
+      "ended": "This contest has ended."
+    },
+    "detail": {
+      "overview": "About this contest",
+      "howItWorks": "How it works",
+      "stepOne": "Read the contest rules.",
+      "stepTwo": "Answer the quiz questions.",
+      "stepThree": "Submit your participation.",
+      "stepFour": "Check your results after the contest closes.",
+      "startsAt": "Start date",
+      "endsAt": "Closing date",
+      "drawAt": "Scheduled draw",
+      "minimumScore": "Minimum qualifying score",
+      "maximumScore": "Maximum score",
+      "questionsCount": "Number of questions",
+      "eligibility": "Eligibility requirements",
+      "alreadyParticipated": "You have already participated in this contest.",
+      "loginRequired": "Log in to participate in this contest.",
+      "notStarted": "This contest has not started yet.",
+      "notOpen": "This contest is not open for participation.",
+      "drawDatePending": "To be announced",
+      "information": "Contest details",
+      "timezone": "All dates and times are in Kigali local time (UTC+2).",
+      "minimumScoreDescription": "You must achieve at least this score to qualify for the prize draw."
+    },
+    "prizes": {
+      "title": "Prizes to win",
+      "description": "Discover the prizes available in this contest.",
+      "quantity": "Quantity: {count}",
+      "estimatedValue": "Estimated value",
+      "providedBy": "Provided by {name}",
+      "empty": "No prizes are currently listed."
+    },
+    "sponsors": {
+      "title": "Our sponsors and partners",
+      "description": "Meet the partners supporting this contest.",
+      "visitWebsite": "Visit website",
+      "viewGym": "View gym",
+      "viewCoach": "View coach",
+      "empty": "No sponsors are currently listed."
+    },
+    "rules": {
+      "title": "Contest rules",
+      "description": "Read the rules carefully before participating.",
+      "accept": "I have read and agree to the contest rules.",
+      "required": "You must accept the contest rules to participate.",
+      "acceptanceTitle": "Contest rules",
+      "acceptanceDescription": "Please read and accept the official contest rules before submitting your answers.",
+      "hideRules": "Hide the official rules",
+      "accepted": "Contest rules accepted.",
+      "submissionBlocked": "Participation cannot be submitted until the official rules are available."
+    },
+    "quiz": {
+      "title": "Fitness quiz",
+      "description": "Select one answer for each question.",
+      "question": "Question {current} of {total}",
+      "points": "{count, plural, one {# point} other {# points}}",
+      "progress": "{answered} of {total} questions answered",
+      "previous": "Previous question",
+      "next": "Next question",
+      "review": "Review your answers",
+      "submit": "Submit participation",
+      "submitting": "Submitting your participation...",
+      "unanswered": "Please answer all questions before submitting.",
+      "confirmTitle": "Submit your answers?",
+      "confirmDescription": "You will not be able to change your answers after a successful submission.",
+      "confirmSubmit": "Confirm submission",
+      "checkingParticipation": "Checking your participation...",
+      "submissionUncertain": "We could not confirm your submission. Check your participation status before trying again.",
+      "empty": "No questions are currently available.",
+      "progressTitle": "Quiz progress",
+      "questionNavigation": "Question navigation",
+      "answered": "Answered",
+      "current": "Current question",
+      "unansweredStatus": "Unanswered",
+      "allAnswered": "All questions have been answered.",
+      "remainingQuestions": "{count, plural, one {# question remaining} other {# questions remaining}}",
+      "selectAnswer": "Select one answer below.",
+      "answerSelected": "Answer selected.",
+      "noAnswerSelected": "No answer selected yet.",
+      "questionImage": "Illustration for question {number}",
+      "imageUnavailable": "The question image is unavailable.",
+      "reviewTitle": "Review your answers",
+      "reviewDescription": "Check your answers carefully before submitting your participation.",
+      "editAnswer": "Edit",
+      "editQuestion": "Edit answer to question {number}",
+      "yourAnswer": "Your selected answer",
+      "reviewNotice": "You can still modify your answers before submitting. Once submitted, your participation cannot be changed.",
+      "startQuiz": "Start quiz",
+      "startDescription": "Answer the questions, review your answers and accept the official rules to submit your participation.",
+      "singleParticipationNotice": "You can participate only once. Make sure you review all your answers before submitting.",
+      "invalidQuiz": "This quiz is currently unavailable. Please try again later.",
+      "goToUnanswered": "Go to unanswered questions",
+      "backToQuestions": "Back to questions",
+      "finalSubmissionNotice": "Your participation is final once submitted. Make sure your answers are complete and that you have accepted the official contest rules.",
+      "submissionUncertainTitle": "Participation not yet confirmed" ,
+      "authenticationDescription": "Sign in to your RwandaFitness account to participate in this contest.",
+      "alreadySubmittedDescription": "Your participation has already been recorded. You cannot submit another entry for this contest.",
+      "rulesChanged": "The official contest rules have changed. Refresh the page to review the updated rules. Your current answers will be lost.",
+      "guestAccessNotice": "You can start the quiz without an account. You will only need to sign in or create an account to submit your participation.",
+      "questionsChanged": "The contest questions have changed. Refresh the page to load the updated questions. Your current answers will be lost.",
+      "draftSaveFailed": "Your answers could not be saved. Please enable browser storage and try again."
+    },
+
+    "draft": {
+      "restoreTitle": "Restore your answers?",
+      "restoreDescription": "Would you like to restore the answers you saved before signing in?",
+      "restore": "Restore guest draft",
+      "continueWithAccount": "Continue with account draft",
+      "transferFailed": "Your saved answers could not be transferred. Please try again or continue with your account draft.",
+      "conflictTitle": "Choose which answers to keep",
+      "conflictDescription": "You already have saved answers for this contest. Choose which draft you want to continue with.",
+      "replaceWithGuest": "Replace with guest draft",
+      "replaceWarning": "Your existing account answers will be replaced by your guest answers. Are you sure you want to continue?",
+      "confirmReplacement": "Yes, replace my answers",
+      "cancelReplacement": "Cancel"
+    },
+
+    "confirmation": {
+      "title": "Participation submitted!",
+      "description": "Thank you for participating in this RwandaFitness contest.",
+      "resultsPending": "Your results will be available after the contest closes.",
+      "submittedAt": "Submitted on {date}",
+      "reference": "Participation #{id}",
+      "viewParticipation": "View my participation",
+      "browseContests": "Explore more contests"
+    },
+    "myParticipations": {
+      "title": "My participations",
+      "description": "Track your contests, results and prizes.",
+      "emptyTitle": "No participations yet",
+      "emptyDescription": "Explore our contests and start your first participation.",
+      "submittedAt": "Participated on {date}",
+      "viewContest": "View contest",
+      "viewResults": "View my results",
+      "resultsPending": "Results not yet available"
+    },
+    "results": {
+      "title": "My contest results",
+      "score": "Your score",
+      "scoreValue": "{score} / {maximum}",
+      "percentage": "Score percentage",
+      "minimumScore": "Minimum qualifying score",
+      "eligibility": "Eligibility",
+      "eligible": "Qualified",
+      "notEligible": "Not qualified",
+      "pendingEligibility": "Eligibility pending",
+      "eligibleDescription": "You have qualified for the prize draw.",
+      "notEligibleDescription": "You did not meet the eligibility requirements for the prize draw.",
+      "pendingTitle": "Results are not yet available",
+      "pendingDescription": "Your score and eligibility will be available after the contest closes.",
+      "drawPending": "The prize draw is pending.",
+      "publicationPending": "Your final prize result is not yet available.",
+      "winnerTitle": "Congratulations! You won a prize.",
+      "winnerDescription": "You are an officially published winner of this contest.",
+      "notWinnerTitle": "No prize won",
+      "notWinnerDescription": "Thank you for participating. Explore our other contests for more opportunities.",
+      "prizeDelivered": "Prize delivered",
+      "prizePending": "Prize delivery pending",
+      "finalized": "Results finalized",
+      "finalizedAt": "Finalized on {date}"
+    },
+    "winners": {
+      "title": "Official winners",
+      "description": "Discover the officially published winners of this contest.",
+      "pendingTitle": "Winners have not been announced yet",
+      "pendingDescription": "Check back for official winner announcements.",
+      "emptyTitle": "No winners published",
+      "emptyDescription": "The results are final and no winners are listed.",
+      "publishedAt": "Announced on {date}",
+      "delivered": "Prize delivered",
+      "pendingDelivery": "Delivery pending",
+      "finalized": "Official final results",
+      "provisional": "Winner announcements are in progress."
+    },
+    "actions": {
+      "participate": "Participate now",
+      "login": "Log in",
+      "register": "Create an account",
+      "backToContests": "Back to contests",
+      "backToContest": "Back to contest",
+      "myParticipations": "My participations",
+      "viewResults": "View results",
+      "viewWinners": "View winners",
+      "readRules": "Read the rules",
+      "retry": "Try again",
+      "refresh": "Refresh",
+      "cancel": "Cancel",
+      "close": "Close",
+      "share": "Share contest",
+      "copyLink": "Copy link",
+      "linkCopied": "Link copied!",
+      "checkParticipation": "Check my participation"
+    },
+    "states": {
+      "loading": "Loading...",
+      "loadingContests": "Loading contests...",
+      "loadingContest": "Loading contest...",
+      "loadingParticipation": "Loading your participation...",
+      "loadingResults": "Loading results...",
+      "loadingWinners": "Loading winners...",
+      "notFound": "Contest not found.",
+      "noImage": "No image available",
+      "unavailable": "Currently unavailable"
+    },
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "network": "Unable to connect to the server. Check your internet connection.",
+      "server": "The service is temporarily unavailable. Please try again later.",
+      "authentication_required": "Please log in to continue.",
+      "unauthorized": "Your session is no longer valid. Please log in again.",
+      "forbidden": "You do not have permission to perform this action.",
+      "contest_not_found": "This contest could not be found.",
+      "already_participated": "You have already participated in this contest.",
+      "contest_not_started": "This contest has not started yet.",
+      "contest_ended": "This contest has ended.",
+      "contest_unavailable": "This contest is currently unavailable.",
+      "validation": "Please check the information you provided.",
+      "rateLimited": "Too many requests. Please try again later.",
+      "loadFailed": "Unable to load the requested information.",
+      "submitFailed": "Unable to submit your participation.",
+      "shareFailed": "Unable to share this contest."
+    }
+  }
 
 }
