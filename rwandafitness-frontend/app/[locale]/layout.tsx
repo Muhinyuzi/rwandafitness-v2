@@ -1,4 +1,3 @@
-
 import type {Metadata} from "next";
 import type {ReactNode} from "react";
 import Image from "next/image";
@@ -75,13 +74,45 @@ export async function generateMetadata({
     namespace: "Metadata",
   });
 
+  const siteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL ??
+    "http://localhost:3000";
+
+  const defaultImage = "/logo-rwandafitness-v8.png";
+
   return {
+    metadataBase: new URL(siteUrl),
+
     title: {
       default: t("title"),
       template: `%s | ${t("title")}`,
     },
 
     description: t("description"),
+
+    openGraph: {
+      type: "website",
+      siteName: "RwandaFitness",
+      title: t("title"),
+      description: t("description"),
+      locale: locale === "rw" ? "rw_RW" : "en_RW",
+      alternateLocale: [
+        locale === "rw" ? "en_RW" : "rw_RW",
+      ],
+      images: [
+        {
+          url: defaultImage,
+          alt: "RwandaFitness",
+        },
+      ],
+    },
+
+    twitter: {
+      card: "summary_large_image",
+      title: t("title"),
+      description: t("description"),
+      images: [defaultImage],
+    },
 
     icons: {
       icon: [

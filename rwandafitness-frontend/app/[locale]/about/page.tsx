@@ -220,7 +220,12 @@ export default async function AboutPage() {
               </Link>
             </div>
             <div className="mx-auto mt-9 h-px max-w-xs bg-white/20" />
-            <p className="mt-6 text-sm font-semibold text-white/65">{t("cta.founder")}</p>
+            <p className="mt-6 text-base font-semibold text-white">
+              {t("cta.founder")}
+            </p>
+            <p className="mt-2 text-sm text-white/80">
+              MUJECLA Studios inc. — Canada
+            </p>
           </div>
         </div>
       </section>

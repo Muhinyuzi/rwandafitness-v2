@@ -1,0 +1,3696 @@
+openapi: 3.0.3
+info:
+  title: RwandaFitness API
+  version: 1.0.0
+  description: Official API for RwandaFitness
+paths:
+  /api/articles/:
+    get:
+      operationId: articles_list
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: string
+          enum:
+          - gym-tips
+          - muscle-gain
+          - news
+          - nutrition
+          - training
+          - weight-loss
+          - wellness
+        description: |-
+          * `training` - Training
+          * `nutrition` - Nutrition
+          * `weight-loss` - Weight Loss
+          * `muscle-gain` - Muscle Gain
+          * `gym-tips` - Gym Tips
+          * `wellness` - Wellness
+          * `news` - News
+      - in: query
+        name: is_featured
+        schema:
+          type: boolean
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - articles
+      security:
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ArticleList'
+          description: ''
+  /api/articles/{slug}/:
+    get:
+      operationId: articles_retrieve
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - articles
+      security:
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArticleDetail'
+          description: ''
+  /api/articles/featured/:
+    get:
+      operationId: articles_featured_list
+      tags:
+      - articles
+      security:
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ArticleList'
+          description: ''
+  /api/auth/forgot-password/:
+    post:
+      operationId: auth_forgot_password_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgotPassword'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ForgotPassword'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ForgotPassword'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          description: If the email exists, a reset link has been sent.
+        '400':
+          description: Invalid request or authentication context.
+  /api/auth/login/:
+    post:
+      operationId: auth_login_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Login'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Login'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+          description: ''
+        '400':
+          description: Invalid email or password.
+        '403':
+          description: Email address has not been verified.
+  /api/auth/me/:
+    get:
+      operationId: auth_me_retrieve
+      tags:
+      - auth
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+  /api/auth/register/:
+    post:
+      operationId: auth_register_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Register'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Register'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Register'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Register'
+          description: ''
+  /api/auth/reset-password/{token}/:
+    post:
+      operationId: auth_reset_password_create
+      parameters:
+      - in: path
+        name: token
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetPassword'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ResetPassword'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ResetPassword'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResetPasswordResponse'
+          description: ''
+        '400':
+          description: Invalid or expired reset link, password or authentication context.
+  /api/auth/verify-email/{token}/:
+    get:
+      operationId: auth_verify_email_retrieve
+      parameters:
+      - in: query
+        name: draft
+        schema:
+          type: string
+        description: Optional anonymous quiz draft UUID. Requires a contest participation
+          destination.
+      - in: query
+        name: next
+        schema:
+          type: string
+        description: Optional internal contest destination.
+      - in: path
+        name: token
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - auth
+      security:
+      - {}
+      responses:
+        '302':
+          description: Email verified successfully. Redirects to the frontend.
+        '400':
+          description: Invalid or expired verification link.
+  /api/coaches/:
+    get:
+      operationId: coaches_list
+      parameters:
+      - in: query
+        name: city
+        schema:
+          type: string
+      - in: query
+        name: max_price
+        schema:
+          type: number
+      - in: query
+        name: min_price
+        schema:
+          type: number
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: specialty
+        schema:
+          type: string
+      tags:
+      - coaches
+      security:
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CoachProfile'
+          description: ''
+  /api/coaches/{id}/:
+    get:
+      operationId: coaches_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - coaches
+      security:
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoachProfile'
+          description: ''
+  /api/coaches/me/:
+    get:
+      operationId: coaches_me_retrieve
+      tags:
+      - coaches
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoachProfile'
+          description: ''
+    put:
+      operationId: coaches_me_update
+      tags:
+      - coaches
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CoachProfileUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CoachProfileUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CoachProfileUpdate'
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoachProfileUpdate'
+          description: ''
+    patch:
+      operationId: coaches_me_partial_update
+      tags:
+      - coaches
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCoachProfileUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCoachProfileUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCoachProfileUpdate'
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoachProfileUpdate'
+          description: ''
+  /api/contact/:
+    post:
+      operationId: contact_create
+      tags:
+      - contact
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactMessage'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ContactMessage'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ContactMessage'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactMessage'
+          description: ''
+  /api/contests/:
+    get:
+      operationId: contests_list
+      description: Returns published, closed and completed RwandaFitness contests
+        with sponsors, prizes and localized content. Draft and canceled contests are
+        excluded.
+      summary: List public contests
+      parameters:
+      - in: query
+        name: lang
+        schema:
+          type: string
+          enum:
+          - en
+          - rw
+          default: en
+        description: 'Content language: English (en) or Kinyarwanda (rw).'
+      tags:
+      - Contests
+      security:
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ContestList'
+          description: ''
+  /api/contests/{slug}/:
+    get:
+      operationId: contests_retrieve
+      description: Returns contest information, rules, sponsors, prizes, and questions
+        with available choices only during the official participation period. Correct
+        answers and explanations are not included in the public response.
+      summary: Retrieve contest details
+      parameters:
+      - in: query
+        name: lang
+        schema:
+          type: string
+          enum:
+          - en
+          - rw
+          default: en
+        description: 'Content language: English (en) or Kinyarwanda (rw).'
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - Contests
+      security:
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContestDetail'
+          description: ''
+        '404':
+          description: Contest not found.
+  /api/contests/{slug}/events/:
+    post:
+      operationId: contests_events_create
+      summary: Register a marketing event
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        description: Unique contest slug.
+        required: true
+      tags:
+      - Contests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContestEventCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ContestEventCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ContestEventCreate'
+        required: true
+      security:
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContestEventResult'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContestEventResult'
+          description: ''
+        '400':
+          description: Invalid event data.
+        '401':
+          description: Invalid authentication.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContestError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContestError'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContestError'
+          description: ''
+        '429':
+          description: Rate limit exceeded.
+  /api/contests/{slug}/my-participation/:
+    get:
+      operationId: contests_my_participation_retrieve
+      description: Checks whether the authenticated user has already participated
+        in the specified contest. Returns the user's participation when it exists,
+        or has_participated=false when the public contest exists but the user has
+        not participated. Scores and eligibility remain confidential until the contest
+        has ended and is officially closed or completed. A canceled contest is accessible
+        only to users who participated in it. Includes draw completion and personal
+        winner details subject to publication rules.
+      summary: Retrieve my participation status
+      parameters:
+      - in: query
+        name: lang
+        schema:
+          type: string
+          enum:
+          - en
+          - rw
+          default: en
+        description: 'Content language: English (en) or Kinyarwanda (rw).'
+      - in: path
+        name: slug
+        schema:
+          type: string
+        description: Unique contest slug.
+        required: true
+      tags:
+      - Contests
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyParticipationStatus'
+              examples:
+                UserHasNotParticipated:
+                  value:
+                    has_participated: false
+                    participation: null
+                  summary: User has not participated
+                ParticipationDuringAnOpenContest:
+                  value:
+                    has_participated: true
+                    participation:
+                      id: 5
+                      contest_id: 1
+                      contest_slug: fitness-knowledge-quiz
+                      contest_title: How Well Do You Know Fitness?
+                      contest_cover_image: null
+                      contest_status: published
+                      contest_type: quiz
+                      starts_at: '2026-12-12T00:00:00+02:00'
+                      ends_at: '2026-12-20T23:59:00+02:00'
+                      draw_at: '2026-12-21T12:00:00+02:00'
+                      accepted_rules: true
+                      submitted_at: '2026-12-12T17:21:48+02:00'
+                      results_available: false
+                      score: null
+                      maximum_score: 5
+                      score_percentage: null
+                      is_eligible: null
+                      draw_completed: false
+                      has_won: null
+                      winner: null
+                  summary: Participation during an open contest
+          description: ''
+        '401':
+          description: Authentication required.
+        '403':
+          description: Permission denied.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContestError'
+              examples:
+                ContestNotFound:
+                  value:
+                    code: contest_not_found
+                    detail:
+                    - Contest not found.
+                  summary: Contest not found
+          description: Contest not found.
+  /api/contests/{slug}/statistics/:
+    get:
+      operationId: contests_statistics_retrieve
+      summary: Retrieve private contest statistics
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        description: Unique contest slug.
+        required: true
+      tags:
+      - Contest Administration
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContestStatistics'
+          description: ''
+        '401':
+          description: Authentication required.
+        '403':
+          description: Permission denied.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContestError'
+          description: ''
+  /api/contests/{slug}/submit/:
+    post:
+      operationId: contests_submit_create
+      description: Allows an authenticated user to participate in a quiz contest.
+        All questions must be answered exactly once and the contest rules must be
+        accepted. Only one participation per user and contest is allowed. The score
+        and eligibility are calculated on the server and are not disclosed in the
+        submission response.
+      summary: Submit contest participation
+      parameters:
+      - in: query
+        name: lang
+        schema:
+          type: string
+          enum:
+          - en
+          - rw
+          default: en
+        description: 'Content language: English (en) or Kinyarwanda (rw).'
+      - in: path
+        name: slug
+        schema:
+          type: string
+        description: Unique contest slug.
+        required: true
+      tags:
+      - Contests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContestSubmit'
+            examples:
+              QuizParticipation:
+                value:
+                  accepted_rules: true
+                  answers:
+                  - question_id: 101
+                    choice_id: 501
+                  - question_id: 102
+                    choice_id: 506
+                summary: Quiz participation
+                description: Illustrative example with fictional IDs. Replace these
+                  IDs with the actual question and choice IDs returned by the contest
+                  detail endpoint. Answer every question in the contest.
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ContestSubmit'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ContestSubmit'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParticipationResult'
+              examples:
+                SuccessfulParticipation:
+                  value:
+                    id: 3
+                    contest_slug: fitness-knowledge-quiz
+                    accepted_rules: true
+                    submitted_at: '2026-12-12T16:30:00+02:00'
+                    message: Your participation has been successfully submitted.
+                  summary: Successful participation
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: Invalid request data or invalid contest answers. Serializer
+            errors are returned by field. Business errors contain a code and a list
+            of messages.
+        '401':
+          description: Authentication required.
+        '403':
+          description: Permission denied.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContestError'
+          description: Contest not found.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContestError'
+              examples:
+                AlreadyParticipated:
+                  value:
+                    code: already_participated
+                    detail:
+                    - You have already participated in this contest.
+                  summary: Already participated
+          description: The user has already participated or the contest is not accepting
+            participations.
+  /api/contests/{slug}/winners/:
+    get:
+      operationId: contests_winners_retrieve
+      description: Returns officially published winners for the specified contest.
+        Only confirmed or delivered winners from completed contests are publicly accessible.
+        Winner names are partially masked. Email addresses, phone numbers, scores,
+        administrative notes and draw audit data are never included. An empty winners
+        list is returned when no winners have been officially published. Draft and
+        canceled contests are excluded.
+      summary: Retrieve official contest winners
+      parameters:
+      - in: query
+        name: lang
+        schema:
+          type: string
+          enum:
+          - en
+          - rw
+          default: en
+        description: 'Content language: English (en) or Kinyarwanda (rw).'
+      - in: path
+        name: slug
+        schema:
+          type: string
+        description: Unique contest slug.
+        required: true
+      tags:
+      - Contests
+      security:
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContestWinners'
+              examples:
+                OfficialPublishedWinners:
+                  value:
+                    contest_slug: fitness-knowledge-quiz
+                    contest_title: How Well Do You Know Fitness?
+                    contest_status: completed
+                    winners:
+                    - id: 1
+                      winner_name: Eric M.
+                      prize:
+                        id: 1
+                        name: 1 Month Free Gym Membership
+                        image: null
+                        sponsor:
+                          id: 1
+                          name: Fitness Point
+                      is_delivered: false
+                      published_at: '2026-12-21T14:00:00+02:00'
+                  summary: Official published winners
+                WinnersNotYetPublished:
+                  value:
+                    contest_slug: fitness-knowledge-quiz
+                    contest_title: How Well Do You Know Fitness?
+                    contest_status: completed
+                    winners: []
+                  summary: Winners not yet published
+                ContestAwaitingDraw:
+                  value:
+                    contest_slug: fitness-knowledge-quiz
+                    contest_title: How Well Do You Know Fitness?
+                    contest_status: closed
+                    winners: []
+                  summary: Contest awaiting draw
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContestError'
+              examples:
+                ContestNotFound:
+                  value:
+                    code: contest_not_found
+                    detail:
+                    - Contest not found.
+                  summary: Contest not found
+          description: Contest not found.
+  /api/contests/current/:
+    get:
+      operationId: contests_current_list
+      description: Returns published contests currently accepting participants.
+      summary: List currently open contests
+      parameters:
+      - in: query
+        name: lang
+        schema:
+          type: string
+          enum:
+          - en
+          - rw
+          default: en
+        description: 'Content language: English (en) or Kinyarwanda (rw).'
+      tags:
+      - Contests
+      security:
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ContestList'
+          description: ''
+  /api/contests/my-participations/:
+    get:
+      operationId: contests_my_participations_list
+      description: Returns the contest participation history of the authenticated
+        user. Participations belonging to other users are never included. Canceled
+        contests remain visible in the personal history. Scores and eligibility are
+        only disclosed when the contest has ended and its status is closed or completed.
+        Includes draw completion and personal winner details subject to publication
+        rules.
+      summary: List my contest participations
+      parameters:
+      - in: query
+        name: lang
+        schema:
+          type: string
+          enum:
+          - en
+          - rw
+          default: en
+        description: 'Content language: English (en) or Kinyarwanda (rw).'
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - Contests
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMyParticipationList'
+          description: ''
+        '401':
+          description: Authentication required.
+        '403':
+          description: Permission denied.
+  /api/contests/winners/:
+    get:
+      operationId: contests_winners_list
+      description: Returns completed contests with officially published winners. Results
+        are paginated and ordered by contest closing date. Winner names are partially
+        masked. Private participant information is never included. Contests without
+        publicly published winners are excluded.
+      summary: List official contest winners
+      parameters:
+      - in: query
+        name: lang
+        schema:
+          type: string
+          enum:
+          - en
+          - rw
+          default: en
+        description: 'Content language: English (en) or Kinyarwanda (rw).'
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - Contests
+      security:
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedContestWinnersList'
+          description: ''
+  /api/gyms/:
+    get:
+      operationId: gyms_list
+      parameters:
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - gyms
+      security:
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Gym'
+          description: ''
+  /api/gyms/{slug}/:
+    get:
+      operationId: gyms_retrieve
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - gyms
+      security:
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Gym'
+          description: ''
+  /api/newsletter/confirm/:
+    post:
+      operationId: newsletter_confirm_create
+      summary: Confirm newsletter subscription
+      tags:
+      - Newsletter
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmSubscription'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConfirmSubscription'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConfirmSubscription'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsletterResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsletterResponse'
+          description: ''
+        '410':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsletterResponse'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsletterResponse'
+          description: ''
+  /api/newsletter/subscribe/:
+    post:
+      operationId: newsletter_subscribe_create
+      summary: Subscribe to the newsletter
+      tags:
+      - Newsletter
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Subscribe'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Subscribe'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Subscribe'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsletterResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsletterResponse'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsletterResponse'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsletterResponse'
+          description: ''
+  /api/newsletter/unsubscribe/:
+    post:
+      operationId: newsletter_unsubscribe_create
+      summary: Unsubscribe from the newsletter
+      tags:
+      - Newsletter
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Unsubscribe'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Unsubscribe'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Unsubscribe'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsletterResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsletterResponse'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsletterResponse'
+          description: ''
+  /api/notifications/:
+    get:
+      operationId: notifications_list
+      tags:
+      - notifications
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Notification'
+          description: ''
+  /api/notifications/{id}/read/:
+    post:
+      operationId: notifications_read_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - notifications
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+          description: ''
+        '404':
+          description: Notification not found.
+  /api/notifications/read-all/:
+    post:
+      operationId: notifications_read_all_create
+      tags:
+      - notifications
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updated:
+                    type: integer
+          description: ''
+  /api/notifications/unread-count/:
+    get:
+      operationId: notifications_unread_count_retrieve
+      tags:
+      - notifications
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+          description: ''
+  /api/requests/:
+    get:
+      operationId: requests_list
+      tags:
+      - requests
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CoachingRequest'
+          description: ''
+  /api/requests/{id}/:
+    get:
+      operationId: requests_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - requests
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoachingRequest'
+          description: ''
+  /api/requests/{id}/status/:
+    patch:
+      operationId: requests_status_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCoachingRequestStatus'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCoachingRequestStatus'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCoachingRequestStatus'
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoachingRequestStatus'
+          description: ''
+  /api/requests/coach/dashboard/:
+    get:
+      operationId: requests_coach_dashboard_retrieve
+      tags:
+      - requests
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoachDashboardResponse'
+          description: ''
+  /api/requests/create/:
+    post:
+      operationId: requests_create_create
+      tags:
+      - requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CoachingRequestCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CoachingRequestCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CoachingRequestCreate'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoachingRequestCreate'
+          description: ''
+  /api/requests/stats/:
+    get:
+      operationId: requests_stats_retrieve
+      tags:
+      - requests
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestsStatsResponse'
+          description: ''
+  /api/reviews/:
+    get:
+      operationId: reviews_list
+      tags:
+      - reviews
+      security:
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Review'
+          description: ''
+    post:
+      operationId: reviews_create
+      tags:
+      - reviews
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Review'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Review'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Review'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+          description: ''
+  /api/reviews/{id}/:
+    get:
+      operationId: reviews_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Review.
+        required: true
+      tags:
+      - reviews
+      security:
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+          description: ''
+  /api/videos/:
+    get:
+      operationId: videos_list
+      tags:
+      - videos
+      security:
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Video'
+          description: ''
+  /api/videos/{slug}/:
+    get:
+      operationId: videos_retrieve
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - videos
+      security:
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Video'
+          description: ''
+components:
+  schemas:
+    ArticleDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+        excerpt:
+          type: string
+          readOnly: true
+        cover_image_url:
+          type: string
+          nullable: true
+          readOnly: true
+        category:
+          $ref: '#/components/schemas/CategoryEnum'
+        author_name:
+          type: string
+          maxLength: 150
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+        content:
+          type: string
+          readOnly: true
+      required:
+      - category
+      - content
+      - cover_image_url
+      - excerpt
+      - id
+      - slug
+      - title
+    ArticleList:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+        excerpt:
+          type: string
+          readOnly: true
+        cover_image_url:
+          type: string
+          nullable: true
+          readOnly: true
+        category:
+          $ref: '#/components/schemas/CategoryEnum'
+        author_name:
+          type: string
+          maxLength: 150
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - category
+      - cover_image_url
+      - excerpt
+      - id
+      - slug
+      - title
+    CategoryEnum:
+      enum:
+      - training
+      - nutrition
+      - weight-loss
+      - muscle-gain
+      - gym-tips
+      - wellness
+      - news
+      type: string
+      description: |-
+        * `training` - Training
+        * `nutrition` - Nutrition
+        * `weight-loss` - Weight Loss
+        * `muscle-gain` - Muscle Gain
+        * `gym-tips` - Gym Tips
+        * `wellness` - Wellness
+        * `news` - News
+    Choice:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        text:
+          type: string
+          readOnly: true
+        display_order:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+      required:
+      - id
+      - text
+    CoachDashboardResponse:
+      type: object
+      properties:
+        stats:
+          $ref: '#/components/schemas/RequestsStatsResponse'
+        recent_requests:
+          type: array
+          items:
+            $ref: '#/components/schemas/CoachingRequest'
+      required:
+      - recent_requests
+      - stats
+    CoachGalleryImage:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        image:
+          type: string
+          format: uri
+        image_url:
+          type: string
+          nullable: true
+          readOnly: true
+        caption:
+          type: string
+          maxLength: 255
+        sort_order:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+      required:
+      - id
+      - image
+      - image_url
+    CoachProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        full_name:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+        role:
+          type: string
+          readOnly: true
+        bio:
+          type: string
+          readOnly: true
+        specialty:
+          $ref: '#/components/schemas/SpecialtyEnum'
+        specialty_display:
+          type: string
+          readOnly: true
+        years_experience:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        city:
+          type: string
+          maxLength: 100
+        price_per_session:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        is_verified:
+          type: boolean
+          readOnly: true
+        photo:
+          type: string
+          format: uri
+          nullable: true
+        photo_url:
+          type: string
+          nullable: true
+          readOnly: true
+        available_online:
+          type: boolean
+        available_in_person:
+          type: boolean
+        instagram:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 200
+          - type: string
+            maxLength: 0
+        gym:
+          type: integer
+          readOnly: true
+        gym_name:
+          type: string
+          readOnly: true
+        gym_slug:
+          type: string
+          readOnly: true
+        average_rating:
+          type: number
+          format: double
+          nullable: true
+          readOnly: true
+        reviews_count:
+          type: integer
+          readOnly: true
+        gallery_images:
+          type: array
+          items:
+            $ref: '#/components/schemas/CoachGalleryImage'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - average_rating
+      - bio
+      - created_at
+      - email
+      - full_name
+      - gallery_images
+      - gym
+      - gym_name
+      - gym_slug
+      - id
+      - is_verified
+      - phone
+      - photo_url
+      - reviews_count
+      - role
+      - specialty_display
+    CoachProfileUpdate:
+      type: object
+      properties:
+        bio:
+          type: string
+          writeOnly: true
+        specialty:
+          $ref: '#/components/schemas/SpecialtyEnum'
+        years_experience:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        city:
+          type: string
+          maxLength: 100
+        price_per_session:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        available_online:
+          type: boolean
+        available_in_person:
+          type: boolean
+        instagram:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 200
+          - type: string
+            maxLength: 0
+        gym:
+          type: integer
+          nullable: true
+        photo:
+          type: string
+          format: uri
+          nullable: true
+    CoachingRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        client:
+          type: integer
+          readOnly: true
+        client_name:
+          type: string
+          readOnly: true
+        client_email:
+          type: string
+          format: email
+          readOnly: true
+        coach:
+          type: integer
+        coach_name:
+          type: string
+          readOnly: true
+        coach_email:
+          type: string
+          format: email
+          readOnly: true
+        goal:
+          type: string
+          maxLength: 255
+        message:
+          type: string
+        status:
+          allOf:
+          - $ref: '#/components/schemas/CoachingRequestStatusEnum'
+          readOnly: true
+        has_review:
+          type: boolean
+          readOnly: true
+        review_id:
+          type: integer
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - client
+      - client_email
+      - client_name
+      - coach
+      - coach_email
+      - coach_name
+      - created_at
+      - goal
+      - has_review
+      - id
+      - review_id
+      - status
+      - updated_at
+    CoachingRequestCreate:
+      type: object
+      properties:
+        coach:
+          type: integer
+        goal:
+          type: string
+          maxLength: 255
+        message:
+          type: string
+      required:
+      - coach
+      - goal
+    CoachingRequestStatus:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/CoachingRequestStatusEnum'
+    CoachingRequestStatusEnum:
+      enum:
+      - pending
+      - accepted
+      - rejected
+      - completed
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `accepted` - Accepted
+        * `rejected` - Rejected
+        * `completed` - Completed
+    ConfirmSubscription:
+      type: object
+      properties:
+        token:
+          type: string
+          format: uuid
+      required:
+      - token
+    ContactMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        subject:
+          type: string
+          maxLength: 200
+        message:
+          type: string
+        is_read:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - email
+      - id
+      - is_read
+      - message
+      - name
+      - subject
+    ContestAnswer:
+      type: object
+      properties:
+        question_id:
+          type: integer
+          minimum: 1
+          description: ID of the contest question.
+        choice_id:
+          type: integer
+          minimum: 1
+          description: ID of the selected answer choice.
+      required:
+      - choice_id
+      - question_id
+    ContestConversionStatistics:
+      type: object
+      properties:
+        starts_to_views_ratio:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,28}(?:\.\d{0,2})?$
+          readOnly: true
+        participants_to_views_ratio:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,28}(?:\.\d{0,2})?$
+          readOnly: true
+        participants_to_starts_ratio:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,28}(?:\.\d{0,2})?$
+          readOnly: true
+        sponsor_clicks_to_views_ratio:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,28}(?:\.\d{0,2})?$
+          readOnly: true
+        shares_to_views_ratio:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,28}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - participants_to_starts_ratio
+      - participants_to_views_ratio
+      - shares_to_views_ratio
+      - sponsor_clicks_to_views_ratio
+      - starts_to_views_ratio
+    ContestDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        slug:
+          type: string
+          maxLength: 255
+          pattern: ^[-a-zA-Z0-9_]+$
+        excerpt:
+          type: string
+          readOnly: true
+        contest_type:
+          $ref: '#/components/schemas/ContestTypeEnum'
+        status:
+          $ref: '#/components/schemas/ContestStatusEnum'
+        cover_image:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        draw_at:
+          type: string
+          format: date-time
+          nullable: true
+        results_finalized_at:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+        results_are_finalized:
+          type: boolean
+          readOnly: true
+        is_open:
+          type: boolean
+          readOnly: true
+        is_featured:
+          type: boolean
+        minimum_score_percentage:
+          type: integer
+          maximum: 100
+          minimum: 0
+        questions_count:
+          type: integer
+          readOnly: true
+        prizes_count:
+          type: integer
+          readOnly: true
+        maximum_score:
+          type: integer
+          readOnly: true
+        sponsors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContestSponsor'
+          readOnly: true
+        prizes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Prize'
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        rules:
+          type: string
+          readOnly: true
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Question'
+          readOnly: true
+      required:
+      - cover_image
+      - description
+      - ends_at
+      - excerpt
+      - id
+      - is_open
+      - maximum_score
+      - prizes
+      - prizes_count
+      - questions
+      - questions_count
+      - results_are_finalized
+      - results_finalized_at
+      - rules
+      - slug
+      - sponsors
+      - starts_at
+      - title
+    ContestError:
+      type: object
+      properties:
+        code:
+          type: string
+          readOnly: true
+          description: Machine-readable error code.
+        detail:
+          type: array
+          items:
+            type: string
+          readOnly: true
+          description: List of error messages.
+      required:
+      - code
+      - detail
+    ContestEventCreate:
+      type: object
+      properties:
+        event_type:
+          $ref: '#/components/schemas/ContestEventCreateEventTypeEnum'
+        sponsor_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        visitor_id:
+          type: string
+          format: uuid
+          description: Random analytics UUID, never an authentication session key.
+      required:
+      - event_type
+    ContestEventCreateEventTypeEnum:
+      enum:
+      - view
+      - start
+      - share
+      - sponsor_click
+      type: string
+      description: |-
+        * `view` - view
+        * `start` - start
+        * `share` - share
+        * `sponsor_click` - sponsor_click
+    ContestEventResult:
+      type: object
+      properties:
+        event_type:
+          allOf:
+          - $ref: '#/components/schemas/ContestEventResultEventTypeEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - event_type
+    ContestEventResultEventTypeEnum:
+      enum:
+      - view
+      - start
+      - submit
+      - share
+      - sponsor_click
+      - gym_profile_click
+      - coach_profile_click
+      type: string
+      description: |-
+        * `view` - Contest View
+        * `start` - Quiz Started
+        * `submit` - Participation Submitted
+        * `share` - Contest Shared
+        * `sponsor_click` - Sponsor Click
+        * `gym_profile_click` - Gym Profile Click
+        * `coach_profile_click` - Coach Profile Click
+    ContestList:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        slug:
+          type: string
+          maxLength: 255
+          pattern: ^[-a-zA-Z0-9_]+$
+        excerpt:
+          type: string
+          readOnly: true
+        contest_type:
+          $ref: '#/components/schemas/ContestTypeEnum'
+        status:
+          $ref: '#/components/schemas/ContestStatusEnum'
+        cover_image:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        draw_at:
+          type: string
+          format: date-time
+          nullable: true
+        results_finalized_at:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+        results_are_finalized:
+          type: boolean
+          readOnly: true
+        is_open:
+          type: boolean
+          readOnly: true
+        is_featured:
+          type: boolean
+        minimum_score_percentage:
+          type: integer
+          maximum: 100
+          minimum: 0
+        questions_count:
+          type: integer
+          readOnly: true
+        prizes_count:
+          type: integer
+          readOnly: true
+        maximum_score:
+          type: integer
+          readOnly: true
+        sponsors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContestSponsor'
+          readOnly: true
+        prizes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Prize'
+          readOnly: true
+      required:
+      - cover_image
+      - ends_at
+      - excerpt
+      - id
+      - is_open
+      - maximum_score
+      - prizes
+      - prizes_count
+      - questions_count
+      - results_are_finalized
+      - results_finalized_at
+      - slug
+      - sponsors
+      - starts_at
+      - title
+    ContestMarketingStatistics:
+      type: object
+      properties:
+        total_events:
+          type: integer
+          minimum: 0
+          readOnly: true
+        views:
+          type: integer
+          minimum: 0
+          readOnly: true
+        unique_viewers:
+          type: integer
+          minimum: 0
+          readOnly: true
+        starts:
+          type: integer
+          minimum: 0
+          readOnly: true
+        unique_starters:
+          type: integer
+          minimum: 0
+          readOnly: true
+        submission_events:
+          type: integer
+          minimum: 0
+          readOnly: true
+        shares:
+          type: integer
+          minimum: 0
+          readOnly: true
+        sponsor_clicks:
+          type: integer
+          minimum: 0
+          readOnly: true
+        unique_sponsor_visitors:
+          type: integer
+          minimum: 0
+          readOnly: true
+      required:
+      - shares
+      - sponsor_clicks
+      - starts
+      - submission_events
+      - total_events
+      - unique_sponsor_visitors
+      - unique_starters
+      - unique_viewers
+      - views
+    ContestParticipationStatistics:
+      type: object
+      properties:
+        total_participants:
+          type: integer
+          minimum: 0
+          readOnly: true
+        eligible_participants:
+          type: integer
+          minimum: 0
+          readOnly: true
+        ineligible_participants:
+          type: integer
+          minimum: 0
+          readOnly: true
+        perfect_scores:
+          type: integer
+          minimum: 0
+          readOnly: true
+        eligibility_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,28}(?:\.\d{0,2})?$
+          readOnly: true
+        average_score:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,28}(?:\.\d{0,2})?$
+          readOnly: true
+        average_score_percentage:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,28}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - average_score
+      - average_score_percentage
+      - eligibility_rate
+      - eligible_participants
+      - ineligible_participants
+      - perfect_scores
+      - total_participants
+    ContestPrizeStatistics:
+      type: object
+      properties:
+        prize_types:
+          type: integer
+          minimum: 0
+          readOnly: true
+        total_prizes:
+          type: integer
+          minimum: 0
+          readOnly: true
+        unvalued_prizes:
+          type: integer
+          minimum: 0
+          readOnly: true
+        total_winner_records:
+          type: integer
+          minimum: 0
+          readOnly: true
+        active_winners:
+          type: integer
+          minimum: 0
+          readOnly: true
+        selected_winners:
+          type: integer
+          minimum: 0
+          readOnly: true
+        contacted_winners:
+          type: integer
+          minimum: 0
+          readOnly: true
+        confirmed_winners:
+          type: integer
+          minimum: 0
+          readOnly: true
+        delivered_prizes:
+          type: integer
+          minimum: 0
+          readOnly: true
+        disqualified_winners:
+          type: integer
+          minimum: 0
+          readOnly: true
+        unassigned_prizes:
+          type: integer
+          minimum: 0
+          readOnly: true
+        overallocated_prizes:
+          type: integer
+          minimum: 0
+          readOnly: true
+        pending_delivery:
+          type: integer
+          minimum: 0
+          readOnly: true
+        total_estimated_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,28}(?:\.\d{0,2})?$
+          readOnly: true
+        delivery_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,28}(?:\.\d{0,2})?$
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+      required:
+      - active_winners
+      - confirmed_winners
+      - contacted_winners
+      - currency
+      - delivered_prizes
+      - delivery_rate
+      - disqualified_winners
+      - overallocated_prizes
+      - pending_delivery
+      - prize_types
+      - selected_winners
+      - total_estimated_value
+      - total_prizes
+      - total_winner_records
+      - unassigned_prizes
+      - unvalued_prizes
+    ContestSponsor:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        role:
+          $ref: '#/components/schemas/ContestSponsorRoleEnum'
+        display_order:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        sponsor:
+          allOf:
+          - $ref: '#/components/schemas/Sponsor'
+          readOnly: true
+      required:
+      - id
+      - sponsor
+    ContestSponsorRoleEnum:
+      enum:
+      - main
+      - partner
+      - prize
+      type: string
+      description: |-
+        * `main` - Main Sponsor
+        * `partner` - Partner
+        * `prize` - Prize Sponsor
+    ContestSponsorStatistics:
+      type: object
+      properties:
+        sponsor_id:
+          type: integer
+          minimum: 0
+          readOnly: true
+        total_clicks:
+          type: integer
+          minimum: 0
+          readOnly: true
+        unique_visitors:
+          type: integer
+          minimum: 0
+          readOnly: true
+        prize_types:
+          type: integer
+          minimum: 0
+          readOnly: true
+        total_prizes:
+          type: integer
+          minimum: 0
+          readOnly: true
+        unvalued_prizes:
+          type: integer
+          minimum: 0
+          readOnly: true
+        delivered_prizes:
+          type: integer
+          minimum: 0
+          readOnly: true
+        total_estimated_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,28}(?:\.\d{0,2})?$
+          readOnly: true
+        sponsor_name:
+          type: string
+          readOnly: true
+        sponsor_type:
+          type: string
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/ContestSponsorRoleEnum'
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+      required:
+      - currency
+      - delivered_prizes
+      - is_active
+      - prize_types
+      - role
+      - sponsor_id
+      - sponsor_name
+      - sponsor_type
+      - total_clicks
+      - total_estimated_value
+      - total_prizes
+      - unique_visitors
+      - unvalued_prizes
+    ContestStatistics:
+      type: object
+      properties:
+        contest:
+          allOf:
+          - $ref: '#/components/schemas/ContestStatisticsInfo'
+          readOnly: true
+        marketing:
+          allOf:
+          - $ref: '#/components/schemas/ContestMarketingStatistics'
+          readOnly: true
+        participation:
+          allOf:
+          - $ref: '#/components/schemas/ContestParticipationStatistics'
+          readOnly: true
+        prizes:
+          allOf:
+          - $ref: '#/components/schemas/ContestPrizeStatistics'
+          readOnly: true
+        conversion:
+          allOf:
+          - $ref: '#/components/schemas/ContestConversionStatistics'
+          readOnly: true
+        sponsors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContestSponsorStatistics'
+          readOnly: true
+      required:
+      - contest
+      - conversion
+      - marketing
+      - participation
+      - prizes
+      - sponsors
+    ContestStatisticsInfo:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ContestStatusEnum'
+          readOnly: true
+        contest_type:
+          allOf:
+          - $ref: '#/components/schemas/ContestTypeEnum'
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+        draw_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - contest_type
+      - draw_at
+      - ends_at
+      - id
+      - slug
+      - starts_at
+      - status
+      - title
+    ContestStatusEnum:
+      enum:
+      - draft
+      - published
+      - closed
+      - completed
+      - canceled
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `published` - Published
+        * `closed` - Closed
+        * `completed` - Completed
+        * `canceled` - Canceled
+    ContestSubmit:
+      type: object
+      properties:
+        accepted_rules:
+          type: boolean
+          description: The participant must accept the contest rules.
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContestAnswer'
+          description: One selected answer for each contest question.
+      required:
+      - accepted_rules
+      - answers
+    ContestTypeEnum:
+      enum:
+      - quiz
+      - giveaway
+      - challenge
+      type: string
+      description: |-
+        * `quiz` - Quiz
+        * `giveaway` - Giveaway
+        * `challenge` - Challenge
+    ContestWinners:
+      type: object
+      properties:
+        contest_slug:
+          type: string
+          readOnly: true
+        contest_title:
+          type: string
+          readOnly: true
+        contest_status:
+          allOf:
+          - $ref: '#/components/schemas/ContestStatusEnum'
+          readOnly: true
+        results_finalized_at:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+        results_are_finalized:
+          type: boolean
+          readOnly: true
+        winners:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicWinner'
+          readOnly: true
+      required:
+      - contest_slug
+      - contest_status
+      - contest_title
+      - results_are_finalized
+      - results_finalized_at
+      - winners
+    ForgotPassword:
+      type: object
+      properties:
+        next:
+          type: string
+          writeOnly: true
+          nullable: true
+          maxLength: 512
+        draft:
+          type: string
+          writeOnly: true
+          nullable: true
+          maxLength: 36
+        email:
+          type: string
+          format: email
+      required:
+      - email
+    Gym:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          readOnly: true
+        city:
+          type: string
+          maxLength: 100
+        address:
+          type: string
+          maxLength: 255
+        phone:
+          type: string
+          maxLength: 30
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        website:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 200
+          - type: string
+            maxLength: 0
+        opening_hours:
+          type: string
+          readOnly: true
+        cover_image:
+          type: string
+          format: uri
+          nullable: true
+        cover_image_url:
+          type: string
+          nullable: true
+          readOnly: true
+        instagram:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 200
+          - type: string
+            maxLength: 0
+        facebook:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 200
+          - type: string
+            maxLength: 0
+        latitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+        longitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+        slug:
+          nullable: true
+          oneOf:
+          - type: string
+            maxLength: 50
+            pattern: ^[-a-zA-Z0-9_]+$
+          - type: string
+            maxLength: 0
+        is_verified:
+          type: boolean
+        gallery_images:
+          type: array
+          items:
+            $ref: '#/components/schemas/GymGalleryImage'
+          readOnly: true
+        coaches:
+          type: array
+          items:
+            $ref: '#/components/schemas/GymCoach'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - city
+      - coaches
+      - cover_image_url
+      - created_at
+      - description
+      - gallery_images
+      - id
+      - name
+      - opening_hours
+    GymCoach:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        full_name:
+          type: string
+          readOnly: true
+        specialty:
+          $ref: '#/components/schemas/SpecialtyEnum'
+        city:
+          type: string
+          maxLength: 100
+        price_per_session:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        is_verified:
+          type: boolean
+        photo_url:
+          type: string
+          nullable: true
+          readOnly: true
+      required:
+      - full_name
+      - id
+      - photo_url
+    GymGalleryImage:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        image:
+          type: string
+          format: uri
+        image_url:
+          type: string
+          nullable: true
+          readOnly: true
+        caption:
+          type: string
+          maxLength: 255
+        sort_order:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+      required:
+      - id
+      - image
+      - image_url
+    Login:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          writeOnly: true
+      required:
+      - email
+      - password
+    LoginResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: '#/components/schemas/Me'
+      required:
+      - token
+      - user
+    Me:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        username:
+          type: string
+          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
+            only.
+          pattern: ^[\w.@+-]+$
+          maxLength: 150
+        full_name:
+          type: string
+          maxLength: 255
+        phone:
+          type: string
+          maxLength: 20
+        role:
+          $ref: '#/components/schemas/UserRoleEnum'
+        is_active:
+          type: boolean
+          title: Active
+          description: Designates whether this user should be treated as active. Unselect
+            this instead of deleting accounts.
+        email_verified:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - email
+      - full_name
+      - id
+      - username
+    MyParticipation:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        contest_id:
+          type: integer
+          readOnly: true
+        contest_slug:
+          type: string
+          readOnly: true
+        contest_title:
+          type: string
+          readOnly: true
+        contest_cover_image:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        contest_status:
+          allOf:
+          - $ref: '#/components/schemas/ContestStatusEnum'
+          readOnly: true
+        contest_type:
+          allOf:
+          - $ref: '#/components/schemas/ContestTypeEnum'
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+        draw_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        results_finalized_at:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+        results_are_finalized:
+          type: boolean
+          readOnly: true
+        accepted_rules:
+          type: boolean
+          readOnly: true
+        submitted_at:
+          type: string
+          format: date-time
+          readOnly: true
+        results_available:
+          type: boolean
+          readOnly: true
+        score:
+          type: integer
+          minimum: 0
+          nullable: true
+          readOnly: true
+        maximum_score:
+          type: integer
+          readOnly: true
+        score_percentage:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
+          readOnly: true
+        is_eligible:
+          type: boolean
+          nullable: true
+          readOnly: true
+        draw_completed:
+          type: boolean
+          readOnly: true
+        has_won:
+          type: boolean
+          nullable: true
+          readOnly: true
+        winner:
+          allOf:
+          - $ref: '#/components/schemas/MyWinner'
+          nullable: true
+          readOnly: true
+      required:
+      - accepted_rules
+      - contest_cover_image
+      - contest_id
+      - contest_slug
+      - contest_status
+      - contest_title
+      - contest_type
+      - draw_at
+      - draw_completed
+      - ends_at
+      - has_won
+      - id
+      - is_eligible
+      - maximum_score
+      - results_are_finalized
+      - results_available
+      - results_finalized_at
+      - score
+      - score_percentage
+      - starts_at
+      - submitted_at
+      - winner
+    MyParticipationStatus:
+      type: object
+      properties:
+        has_participated:
+          type: boolean
+          readOnly: true
+          description: Whether the authenticated user has already participated in
+            this contest.
+        participation:
+          allOf:
+          - $ref: '#/components/schemas/MyParticipation'
+          readOnly: true
+          nullable: true
+      required:
+      - has_participated
+      - participation
+    MyWinner:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/MyWinnerStatusEnum'
+          readOnly: true
+        is_published:
+          type: boolean
+          readOnly: true
+        published_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        delivered_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        prize:
+          allOf:
+          - $ref: '#/components/schemas/Prize'
+          readOnly: true
+      required:
+      - delivered_at
+      - id
+      - is_published
+      - prize
+      - published_at
+      - status
+    MyWinnerStatusEnum:
+      enum:
+      - selected
+      - contacted
+      - confirmed
+      - delivered
+      - disqualified
+      type: string
+      description: |-
+        * `selected` - Selected
+        * `contacted` - Contacted
+        * `confirmed` - Confirmed
+        * `delivered` - Prize Delivered
+        * `disqualified` - Disqualified
+    NewsletterResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required:
+      - message
+      - success
+    Notification:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        notification_type:
+          $ref: '#/components/schemas/NotificationTypeEnum'
+        title:
+          type: string
+          maxLength: 255
+        message:
+          type: string
+        link:
+          type: string
+          maxLength: 500
+        is_read:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        read_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - created_at
+      - id
+      - title
+    NotificationTypeEnum:
+      enum:
+      - coaching_request
+      - request_accepted
+      - request_rejected
+      - request_completed
+      - review
+      - contest_participation
+      - contest_closed
+      - contest_canceled
+      - contest_winner
+      - contest_winner_disqualified
+      - contest_results
+      - contest_prize_delivered
+      - system
+      type: string
+      description: |-
+        * `coaching_request` - Coaching request
+        * `request_accepted` - Request accepted
+        * `request_rejected` - Request rejected
+        * `request_completed` - Request completed
+        * `review` - Review
+        * `contest_participation` - Contest participation
+        * `contest_closed` - Contest closed
+        * `contest_canceled` - Contest canceled
+        * `contest_winner` - Contest winner
+        * `contest_winner_disqualified` - Contest winner disqualified
+        * `contest_results` - Contest results
+        * `contest_prize_delivered` - Contest prize delivered
+        * `system` - System
+    PaginatedContestWinnersList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContestWinners'
+    PaginatedMyParticipationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyParticipation'
+    ParticipationResult:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        contest_slug:
+          type: string
+          readOnly: true
+        accepted_rules:
+          type: boolean
+          readOnly: true
+        submitted_at:
+          type: string
+          format: date-time
+          readOnly: true
+        message:
+          type: string
+          readOnly: true
+      required:
+      - accepted_rules
+      - contest_slug
+      - id
+      - message
+      - submitted_at
+    PatchedCoachProfileUpdate:
+      type: object
+      properties:
+        bio:
+          type: string
+          writeOnly: true
+        specialty:
+          $ref: '#/components/schemas/SpecialtyEnum'
+        years_experience:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        city:
+          type: string
+          maxLength: 100
+        price_per_session:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        available_online:
+          type: boolean
+        available_in_person:
+          type: boolean
+        instagram:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 200
+          - type: string
+            maxLength: 0
+        gym:
+          type: integer
+          nullable: true
+        photo:
+          type: string
+          format: uri
+          nullable: true
+    PatchedCoachingRequestStatus:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/CoachingRequestStatusEnum'
+    Prize:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        image:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        quantity:
+          type: integer
+          maximum: 2147483647
+          minimum: 1
+        estimated_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+          description: Estimated value per prize in RWF.
+        display_order:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        sponsor:
+          allOf:
+          - $ref: '#/components/schemas/Sponsor'
+          readOnly: true
+          nullable: true
+      required:
+      - description
+      - id
+      - image
+      - name
+      - sponsor
+    PublicWinner:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        winner_name:
+          type: string
+          readOnly: true
+        prize:
+          allOf:
+          - $ref: '#/components/schemas/PublicWinnerPrize'
+          readOnly: true
+        is_delivered:
+          type: boolean
+          readOnly: true
+        published_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - id
+      - is_delivered
+      - prize
+      - published_at
+      - winner_name
+    PublicWinnerPrize:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        image:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        sponsor:
+          allOf:
+          - $ref: '#/components/schemas/PublicWinnerSponsor'
+          readOnly: true
+          nullable: true
+      required:
+      - id
+      - image
+      - name
+      - sponsor
+    PublicWinnerSponsor:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - name
+    Question:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        text:
+          type: string
+          readOnly: true
+        image:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        points:
+          type: integer
+          maximum: 2147483647
+          minimum: 1
+        display_order:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        choices:
+          type: array
+          items:
+            $ref: '#/components/schemas/Choice'
+          readOnly: true
+      required:
+      - choices
+      - id
+      - image
+      - text
+    Register:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        username:
+          type: string
+          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
+            only.
+          pattern: ^[\w.@+-]+$
+          maxLength: 150
+        full_name:
+          type: string
+          maxLength: 255
+        phone:
+          type: string
+          maxLength: 20
+        role:
+          $ref: '#/components/schemas/UserRoleEnum'
+        password:
+          type: string
+          writeOnly: true
+          minLength: 8
+        password_confirm:
+          type: string
+          writeOnly: true
+          minLength: 8
+        next:
+          type: string
+          writeOnly: true
+          nullable: true
+          maxLength: 512
+        draft:
+          type: string
+          writeOnly: true
+          nullable: true
+          maxLength: 36
+      required:
+      - email
+      - full_name
+      - password
+      - password_confirm
+      - username
+    RequestsStatsResponse:
+      type: object
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        pending:
+          type: integer
+          minimum: 0
+        accepted:
+          type: integer
+          minimum: 0
+        rejected:
+          type: integer
+          minimum: 0
+        completed:
+          type: integer
+          minimum: 0
+      required:
+      - accepted
+      - completed
+      - pending
+      - rejected
+      - total
+    ResetPassword:
+      type: object
+      properties:
+        next:
+          type: string
+          writeOnly: true
+          nullable: true
+          maxLength: 512
+        draft:
+          type: string
+          writeOnly: true
+          nullable: true
+          maxLength: 36
+        password:
+          type: string
+          writeOnly: true
+          minLength: 8
+        password_confirm:
+          type: string
+          writeOnly: true
+          minLength: 8
+      required:
+      - password
+      - password_confirm
+    ResetPasswordResponse:
+      type: object
+      properties:
+        detail:
+          type: string
+        next:
+          type: string
+          nullable: true
+        draft:
+          type: string
+          nullable: true
+      required:
+      - detail
+      - draft
+      - next
+    Review:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        request:
+          type: integer
+        coach:
+          type: integer
+          readOnly: true
+        client:
+          type: integer
+          readOnly: true
+        client_name:
+          type: string
+          readOnly: true
+        coach_name:
+          type: string
+          readOnly: true
+        rating:
+          type: integer
+          maximum: 5
+          minimum: 1
+        comment:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - client
+      - client_name
+      - coach
+      - coach_name
+      - created_at
+      - id
+      - rating
+      - request
+      - updated_at
+    SpecialtyEnum:
+      enum:
+      - fitness
+      - bodybuilding
+      - weight_loss
+      - crossfit
+      - yoga
+      - cardio
+      - nutrition
+      - other
+      type: string
+      description: |-
+        * `fitness` - Fitness
+        * `bodybuilding` - Bodybuilding
+        * `weight_loss` - Weight Loss
+        * `crossfit` - CrossFit
+        * `yoga` - Yoga
+        * `cardio` - Cardio
+        * `nutrition` - Nutrition
+        * `other` - Other
+    Sponsor:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        slug:
+          type: string
+          maxLength: 255
+          pattern: ^[-a-zA-Z0-9_]+$
+        sponsor_type:
+          $ref: '#/components/schemas/SponsorTypeEnum'
+        logo:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        description:
+          type: string
+        website:
+          type: string
+          readOnly: true
+        city:
+          type: string
+          readOnly: true
+        gym_slug:
+          type: string
+          nullable: true
+          readOnly: true
+        coach_id:
+          type: integer
+          readOnly: true
+          nullable: true
+      required:
+      - city
+      - coach_id
+      - gym_slug
+      - id
+      - logo
+      - name
+      - slug
+      - website
+    SponsorTypeEnum:
+      enum:
+      - gym
+      - coach
+      - business
+      - brand
+      - organization
+      - other
+      type: string
+      description: |-
+        * `gym` - Gym / Fitness Centre
+        * `coach` - Fitness Coach
+        * `business` - Business
+        * `brand` - Brand
+        * `organization` - Organization
+        * `other` - Other
+    Subscribe:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        language:
+          allOf:
+          - $ref: '#/components/schemas/SubscribeLanguageEnum'
+          default: en
+      required:
+      - email
+    SubscribeLanguageEnum:
+      enum:
+      - en
+      - rw
+      type: string
+      description: |-
+        * `en` - English
+        * `rw` - Kinyarwanda
+    Unsubscribe:
+      type: object
+      properties:
+        token:
+          type: string
+          format: uuid
+      required:
+      - token
+    UserRoleEnum:
+      enum:
+      - admin
+      - coach
+      - client
+      type: string
+      description: |-
+        * `admin` - Admin
+        * `coach` - Coach
+        * `client` - Client
+    Video:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        video_url:
+          type: string
+          format: uri
+          maxLength: 200
+        language:
+          allOf:
+          - $ref: '#/components/schemas/VideoLanguageEnum'
+          description: |-
+            Language spoken in the video.
+
+            * `en` - English
+            * `rw` - Kinyarwanda
+            * `all` - All languages
+        thumbnail:
+          type: string
+          format: uri
+          nullable: true
+        coach:
+          allOf:
+          - $ref: '#/components/schemas/VideoCoach'
+          nullable: true
+          readOnly: true
+        gym:
+          allOf:
+          - $ref: '#/components/schemas/VideoGym'
+          nullable: true
+          readOnly: true
+        article:
+          allOf:
+          - $ref: '#/components/schemas/VideoArticle'
+          nullable: true
+          readOnly: true
+        is_published:
+          type: boolean
+        sort_order:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - article
+      - coach
+      - created_at
+      - description
+      - gym
+      - id
+      - slug
+      - title
+      - updated_at
+      - video_url
+    VideoArticle:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        slug:
+          type: string
+      required:
+      - id
+      - slug
+      - title
+    VideoCoach:
+      type: object
+      properties:
+        id:
+          type: integer
+        full_name:
+          type: string
+      required:
+      - full_name
+      - id
+    VideoGym:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+      required:
+      - id
+      - name
+      - slug
+    VideoLanguageEnum:
+      enum:
+      - en
+      - rw
+      - all
+      type: string
+      description: |-
+        * `en` - English
+        * `rw` - Kinyarwanda
+        * `all` - All languages
+  securitySchemes:
+    tokenAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Token-based authentication with required prefix "Token"

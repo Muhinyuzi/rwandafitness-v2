@@ -629,6 +629,20 @@ export default function Navbar() {
     );
   };
 
+  const publicLinks = [
+    {href: "/articles", label: "articles"},
+    {href: "/videos", label: "videos"},
+    {href: "/coaches", label: "coaches"},
+    {href: "/gyms", label: "gyms"},
+    {href: "/contests", label: "contests"},
+    {href: "/fitness-tools", label: "fitnessTools"},
+    {href: "/about", label: "about"},
+    {href: "/contact", label: "contact"},
+  ] as const;
+
+  const isPublicLinkActive = (href: string) =>
+    pathname === href || pathname.startsWith(`${href}/`);
+
   const mobileLinkClasses =
     "block rounded-lg px-4 py-3 text-sm font-semibold uppercase text-white transition hover:bg-white/10 hover:text-accent";
 
@@ -672,19 +686,12 @@ export default function Navbar() {
             DESKTOP NAVIGATION
         ===================================================== */}
 
-        <div className="hidden min-w-0 flex-1 items-center justify-center gap-x-2 whitespace-nowrap font-sans text-[13px] font-extrabold italic uppercase tracking-tight min-[1440px]:flex 2xl:gap-x-3 2xl:text-[14px]">
-          {([
-            {href: "/articles", label: "articles"},
-            {href: "/videos", label: "videos"},
-            {href: "/coaches", label: "coaches"},
-            {href: "/gyms", label: "gyms"},
-            {href: "/about", label: "about"},
-            {href: "/contact", label: "contact"},
-          ] as const).map(({href, label}, index) => {
-            const active = pathname === href || pathname.startsWith(`${href}/`);
+        <div className="hidden min-w-0 flex-1 items-center justify-start overflow-x-auto gap-x-2 whitespace-nowrap font-sans text-[13px] font-extrabold italic uppercase tracking-tight min-[1440px]:flex 2xl:gap-x-3 2xl:text-[14px] [scrollbar-width:thin]">
+          {publicLinks.map(({href, label}, index) => {
+            const active = isPublicLinkActive(href);
 
             return (
-              <div key={href} className="flex shrink-0 items-center gap-x-2 2xl:gap-x-3">
+              <div key={href} className="flex shrink-0 items-center gap-x-2 first:ml-auto last:mr-auto 2xl:gap-x-3">
                 {index > 0 && (
                   <span aria-hidden="true" className="h-3 w-[2px] skew-x-[-20deg] bg-[#FFD21A]/80" />
                 )}
@@ -1003,89 +1010,21 @@ export default function Navbar() {
               )}
 
             <div className="space-y-1">
-              <Link
-                href="/articles"
-                onClick={
-                  closeMobileMenu
-                }
-                className={
-                  mobileLinkClasses
-                }
-              >
-                {t(
-                  "articles",
-                )}
-              </Link>
-
-              <Link
-                href="/videos"
-                onClick={
-                  closeMobileMenu
-                }
-                className={
-                  mobileLinkClasses
-                }
-              >
-                {t(
-                  "videos",
-                )}
-              </Link>
-
-              <Link
-                href="/coaches"
-                onClick={
-                  closeMobileMenu
-                }
-                className={
-                  mobileLinkClasses
-                }
-              >
-                {t(
-                  "coaches",
-                )}
-              </Link>
-
-              <Link
-                href="/gyms"
-                onClick={
-                  closeMobileMenu
-                }
-                className={
-                  mobileLinkClasses
-                }
-              >
-                {t(
-                  "gyms",
-                )}
-              </Link>
-
-              <Link
-                href="/about"
-                onClick={
-                  closeMobileMenu
-                }
-                className={
-                  mobileLinkClasses
-                }
-              >
-                {t(
-                  "about",
-                )}
-              </Link>
-
-              <Link
-                href="/contact"
-                onClick={
-                  closeMobileMenu
-                }
-                className={
-                  mobileLinkClasses
-                }
-              >
-                {t(
-                  "contact",
-                )}
-              </Link>
+              {publicLinks.map(({href, label}) => (
+                <Link
+                  key={href}
+                  href={href}
+                  onClick={closeMobileMenu}
+                  aria-current={pathname === href ? "page" : undefined}
+                  className={`${mobileLinkClasses} ${
+                    isPublicLinkActive(href)
+                      ? "bg-white/10 !text-[#00CFFF]"
+                      : ""
+                  }`}
+                >
+                  {t(label)}
+                </Link>
+              ))}
 
               {user?.role ===
                 "client" && (

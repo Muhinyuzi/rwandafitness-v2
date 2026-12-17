@@ -1,3 +1,4 @@
+
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.mail import send_mail
@@ -5,18 +6,33 @@ from django.shortcuts import redirect
 from django.urls import reverse
 
 from drf_spectacular.utils import (
+    OpenApiParameter,
     OpenApiResponse,
     extend_schema,
+    inline_serializer,
 )
-from rest_framework import generics, permissions, status
+
+from rest_framework import (
+    generics,
+    permissions,
+    serializers,
+    status,
+)
+
 from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from .auth_redirect import (
+    append_auth_context,
+    validate_auth_context,
+)
 
 from .models import (
     EmailVerificationToken,
     PasswordResetToken,
 )
+
 from .serializers import (
     ForgotPasswordSerializer,
     LoginSerializer,
@@ -29,13 +45,77 @@ from .serializers import (
 User = get_user_model()
 
 
+# =========================================================
+# SWAGGER RESPONSE SERIALIZERS
+# =========================================================
+
+LoginResponseSerializer = inline_serializer(
+    name="LoginResponse",
+    fields={
+        "token": serializers.CharField(),
+        "user": MeSerializer(),
+    },
+)
+
+RegisterResponseSerializer = inline_serializer(
+    name="RegisterResponse",
+    fields={
+        "detail": serializers.CharField(),
+        "user": MeSerializer(),
+    },
+)
+
+ResetPasswordResponseSerializer = inline_serializer(
+    name="ResetPasswordResponse",
+    fields={
+        "detail": serializers.CharField(),
+        "next": serializers.CharField(
+            allow_null=True,
+        ),
+        "draft": serializers.CharField(
+            allow_null=True,
+        ),
+    },
+)
+
+
+# =========================================================
+# FRONTEND URL
+# =========================================================
+
+def get_frontend_url() -> str:
+    return getattr(
+        settings,
+        "FRONTEND_URL",
+        "http://localhost:3000",
+    ).rstrip("/")
+
+
+# =========================================================
+# REGISTER
+# =========================================================
+
 class RegisterAPIView(generics.CreateAPIView):
     authentication_classes = []
+
     serializer_class = RegisterSerializer
+
     permission_classes = [
         permissions.AllowAny,
     ]
 
+    @extend_schema(
+        request=RegisterSerializer,
+        responses={
+            201: RegisterResponseSerializer,
+            400: OpenApiResponse(
+                description=(
+                    "Invalid registration data or "
+                    "authentication context."
+                ),
+            ),
+        },
+    )
     def create(
         self,
         request,
@@ -48,6 +128,14 @@ class RegisterAPIView(generics.CreateAPIView):
 
         serializer.is_valid(
             raise_exception=True,
+        )
+
+        # Capture the authentication context before
+        # saving the user.
+
+        context = validate_auth_context(
+            serializer.validated_data.get("next"),
+            serializer.validated_data.get("draft"),
         )
 
         user = serializer.save()
@@ -68,6 +156,8 @@ class RegisterAPIView(generics.CreateAPIView):
             )
         )
 
+        # Build the backend verification URL.
+
         verify_url = request.build_absolute_uri(
             reverse(
                 "api-verify-email",
@@ -75,6 +165,15 @@ class RegisterAPIView(generics.CreateAPIView):
                     "token": verification_token.token,
                 },
             ),
+        )
+
+        # Preserve the contest destination and
+        # anonymous draft identifier.
+
+        verify_url = append_auth_context(
+            verify_url,
+            context["next"],
+            context["draft"],
         )
 
         send_mail(
@@ -114,14 +213,40 @@ class RegisterAPIView(generics.CreateAPIView):
         )
 
 
+# =========================================================
+# VERIFY EMAIL
+# =========================================================
+
 class VerifyEmailAPIView(APIView):
     authentication_classes = []
+
     permission_classes = [
         permissions.AllowAny,
     ]
 
     @extend_schema(
         request=None,
+        parameters=[
+            OpenApiParameter(
+                name="next",
+                type=str,
+                location=OpenApiParameter.QUERY,
+                required=False,
+                description=(
+                    "Optional internal contest destination."
+                ),
+            ),
+            OpenApiParameter(
+                name="draft",
+                type=str,
+                location=OpenApiParameter.QUERY,
+                required=False,
+                description=(
+                    "Optional anonymous quiz draft UUID. "
+                    "Requires a contest participation destination."
+                ),
+            ),
+        ],
         responses={
             302: OpenApiResponse(
                 description=(
@@ -141,12 +266,18 @@ class VerifyEmailAPIView(APIView):
         request,
         token,
     ):
+        context = validate_auth_context(
+            request.query_params.get("next"),
+            request.query_params.get("draft"),
+        )
+
         try:
             verification_token = (
                 EmailVerificationToken.objects.get(
                     token=token,
                 )
             )
+
         except EmailVerificationToken.DoesNotExist:
             return Response(
                 {
@@ -154,9 +285,7 @@ class VerifyEmailAPIView(APIView):
                         "Invalid verification link."
                     ),
                 },
-                status=(
-                    status.HTTP_400_BAD_REQUEST
-                ),
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         if verification_token.is_expired():
@@ -168,9 +297,7 @@ class VerifyEmailAPIView(APIView):
                         "Verification link has expired."
                     ),
                 },
-                status=(
-                    status.HTTP_400_BAD_REQUEST
-                ),
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         user = verification_token.user
@@ -187,19 +314,28 @@ class VerifyEmailAPIView(APIView):
 
         verification_token.delete()
 
-        frontend_url = getattr(
-            settings,
-            "FRONTEND_URL",
-            "http://localhost:3000",
+        # Preserve the existing frontend route.
+
+        verified_url = (
+            f"{get_frontend_url()}/email-verified"
         )
 
-        return redirect(
-            f"{frontend_url}/email-verified",
+        verified_url = append_auth_context(
+            verified_url,
+            context["next"],
+            context["draft"],
         )
 
+        return redirect(verified_url)
+
+
+# =========================================================
+# LOGIN
+# =========================================================
 
 class LoginAPIView(APIView):
     authentication_classes = []
+
     permission_classes = [
         permissions.AllowAny,
     ]
@@ -207,7 +343,7 @@ class LoginAPIView(APIView):
     @extend_schema(
         request=LoginSerializer,
         responses={
-            200: MeSerializer,
+            200: LoginResponseSerializer,
             400: OpenApiResponse(
                 description=(
                     "Invalid email or password."
@@ -247,9 +383,7 @@ class LoginAPIView(APIView):
                         "before logging in."
                     ),
                 },
-                status=(
-                    status.HTTP_403_FORBIDDEN
-                ),
+                status=status.HTTP_403_FORBIDDEN,
             )
 
         token, _ = Token.objects.get_or_create(
@@ -266,6 +400,10 @@ class LoginAPIView(APIView):
             status=status.HTTP_200_OK,
         )
 
+
+# =========================================================
+# CURRENT USER
+# =========================================================
 
 class MeAPIView(APIView):
     permission_classes = [
@@ -291,8 +429,13 @@ class MeAPIView(APIView):
         )
 
 
+# =========================================================
+# FORGOT PASSWORD
+# =========================================================
+
 class ForgotPasswordAPIView(APIView):
     authentication_classes = []
+
     permission_classes = [
         permissions.AllowAny,
     ]
@@ -307,7 +450,10 @@ class ForgotPasswordAPIView(APIView):
                 ),
             ),
             400: OpenApiResponse(
-                description="Invalid request.",
+                description=(
+                    "Invalid request or "
+                    "authentication context."
+                ),
             ),
         },
     )
@@ -327,6 +473,11 @@ class ForgotPasswordAPIView(APIView):
             "email"
         ]
 
+        context = validate_auth_context(
+            serializer.validated_data.get("next"),
+            serializer.validated_data.get("draft"),
+        )
+
         user = User.objects.filter(
             email__iexact=email,
         ).first()
@@ -338,15 +489,18 @@ class ForgotPasswordAPIView(APIView):
                 )
             )
 
-            frontend_url = getattr(
-                settings,
-                "FRONTEND_URL",
-                "http://localhost:3000",
+            reset_url = (
+                f"{get_frontend_url()}/reset-password/"
+                f"{reset_token.token}"
             )
 
-            reset_url = (
-                f"{frontend_url}/reset-password/"
-                f"{reset_token.token}"
+            # Preserve the contest participation context
+            # throughout the password recovery flow.
+
+            reset_url = append_auth_context(
+                reset_url,
+                context["next"],
+                context["draft"],
             )
 
             send_mail(
@@ -385,8 +539,13 @@ class ForgotPasswordAPIView(APIView):
         )
 
 
+# =========================================================
+# RESET PASSWORD
+# =========================================================
+
 class ResetPasswordAPIView(APIView):
     authentication_classes = []
+
     permission_classes = [
         permissions.AllowAny,
     ]
@@ -394,14 +553,11 @@ class ResetPasswordAPIView(APIView):
     @extend_schema(
         request=ResetPasswordSerializer,
         responses={
-            200: OpenApiResponse(
-                description=(
-                    "Password updated successfully."
-                ),
-            ),
+            200: ResetPasswordResponseSerializer,
             400: OpenApiResponse(
                 description=(
-                    "Invalid or expired reset link."
+                    "Invalid or expired reset link, "
+                    "password or authentication context."
                 ),
             ),
         },
@@ -419,12 +575,18 @@ class ResetPasswordAPIView(APIView):
             raise_exception=True,
         )
 
+        context = validate_auth_context(
+            serializer.validated_data.get("next"),
+            serializer.validated_data.get("draft"),
+        )
+
         try:
             reset_token = (
                 PasswordResetToken.objects.get(
                     token=token,
                 )
             )
+
         except PasswordResetToken.DoesNotExist:
             return Response(
                 {
@@ -432,9 +594,7 @@ class ResetPasswordAPIView(APIView):
                         "Invalid reset link."
                     ),
                 },
-                status=(
-                    status.HTTP_400_BAD_REQUEST
-                ),
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         if reset_token.is_expired():
@@ -446,9 +606,7 @@ class ResetPasswordAPIView(APIView):
                         "Reset link has expired."
                     ),
                 },
-                status=(
-                    status.HTTP_400_BAD_REQUEST
-                ),
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         user = reset_token.user
@@ -461,6 +619,13 @@ class ResetPasswordAPIView(APIView):
 
         user.save()
 
+        # Invalidate the existing DRF authentication
+        # token after changing the password.
+
+        Token.objects.filter(
+            user=user,
+        ).delete()
+
         reset_token.delete()
 
         return Response(
@@ -468,6 +633,8 @@ class ResetPasswordAPIView(APIView):
                 "detail": (
                     "Password updated successfully."
                 ),
+                "next": context["next"],
+                "draft": context["draft"],
             },
             status=status.HTTP_200_OK,
         )

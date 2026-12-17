@@ -49,19 +49,19 @@ class ArticleListSerializer(serializers.ModelSerializer):
 
         return translation
 
-    def get_title(self, obj):
+    def get_title(self, obj) -> str:
         translation = self.get_translation(obj)
         return translation.title if translation else ""
 
-    def get_slug(self, obj):
+    def get_slug(self, obj) -> str:
         translation = self.get_translation(obj)
         return translation.slug if translation else ""
 
-    def get_excerpt(self, obj):
+    def get_excerpt(self, obj) -> str:
         translation = self.get_translation(obj)
         return translation.excerpt if translation else ""
 
-    def get_cover_image_url(self, obj):
+    def get_cover_image_url(self, obj) -> str | None:
         if not obj.cover_image:
             return None
 
@@ -83,6 +83,6 @@ class ArticleDetailSerializer(ArticleListSerializer):
             "content",
         ]
 
-    def get_content(self, obj):
+    def get_content(self, obj) -> str:
         translation = self.get_translation(obj)
         return translation.content if translation else ""

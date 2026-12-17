@@ -1,7 +1,33 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from .models import Video
 
+
+# =========================================================
+# SWAGGER RESPONSE SERIALIZERS
+# =========================================================
+
+class VideoCoachSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    full_name = serializers.CharField()
+
+
+class VideoGymSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    slug = serializers.CharField()
+
+
+class VideoArticleSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    title = serializers.CharField()
+    slug = serializers.CharField()
+
+
+# =========================================================
+# VIDEO SERIALIZER
+# =========================================================
 
 class VideoSerializer(serializers.ModelSerializer):
     title = serializers.SerializerMethodField()
@@ -79,7 +105,7 @@ class VideoSerializer(serializers.ModelSerializer):
             language=language,
         ).first()
 
-    def get_title(self, obj):
+    def get_title(self, obj) -> str:
         translation = self.get_translation(obj)
 
         if translation:
@@ -87,7 +113,7 @@ class VideoSerializer(serializers.ModelSerializer):
 
         return ""
 
-    def get_slug(self, obj):
+    def get_slug(self, obj) -> str:
         translation = self.get_translation(obj)
 
         if translation:
@@ -95,7 +121,7 @@ class VideoSerializer(serializers.ModelSerializer):
 
         return ""
 
-    def get_description(self, obj):
+    def get_description(self, obj) -> str:
         translation = self.get_translation(obj)
 
         if translation:
@@ -107,6 +133,9 @@ class VideoSerializer(serializers.ModelSerializer):
     # COACH
     # =========================================================
 
+    @extend_schema_field(
+        VideoCoachSerializer(allow_null=True)
+    )
     def get_coach(self, obj):
         if not obj.coach:
             return None
@@ -122,6 +151,9 @@ class VideoSerializer(serializers.ModelSerializer):
     # GYM
     # =========================================================
 
+    @extend_schema_field(
+        VideoGymSerializer(allow_null=True)
+    )
     def get_gym(self, obj):
         if not obj.gym:
             return None
@@ -136,6 +168,9 @@ class VideoSerializer(serializers.ModelSerializer):
     # ARTICLE
     # =========================================================
 
+    @extend_schema_field(
+        VideoArticleSerializer(allow_null=True)
+    )
     def get_article(self, obj):
         if not obj.article:
             return None

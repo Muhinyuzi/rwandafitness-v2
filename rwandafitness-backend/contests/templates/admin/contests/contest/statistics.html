@@ -1,0 +1,61 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{{ back_url }}">Contests</a> &rsaquo; Statistics</div>{% endblock %}
+{% block content %}
+<style>
+.rf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin:12px 0 24px}.rf-metric{border:1px solid var(--hairline-color);border-radius:6px;padding:14px;background:var(--body-bg)}.rf-metric strong{display:block;font-size:24px;margin-top:8px;color:var(--body-fg)}.rf-scroll{overflow-x:auto}.rf-report h2{margin-top:24px}
+</style>
+<div class="rf-report">
+<p><a href="{{ back_url }}">Back to contests</a></p>
+<p>Status: {{ report.contest.status }} | {{ report.contest.starts_at }} — {{ report.contest.ends_at }}</p>
+<p><strong>Internal report.</strong> Includes confidential scores and unpublished draw statistics.</p>
+<h2>Marketing</h2>
+<div class="rf-grid">
+<div class="rf-metric">Views<strong>{{ report.marketing.views }}</strong></div>
+<div class="rf-metric">Distinct viewer identities<strong>{{ report.marketing.unique_viewers }}</strong></div>
+<div class="rf-metric">Starts<strong>{{ report.marketing.starts }}</strong></div>
+<div class="rf-metric">Distinct starter identities<strong>{{ report.marketing.unique_starters }}</strong></div>
+<div class="rf-metric">Submission events<strong>{{ report.marketing.submission_events }}</strong></div>
+<div class="rf-metric">Share actions<strong>{{ report.marketing.shares }}</strong></div>
+<div class="rf-metric">Sponsor clicks<strong>{{ report.marketing.sponsor_clicks }}</strong></div>
+<div class="rf-metric">Distinct sponsor-click identities<strong>{{ report.marketing.unique_sponsor_visitors }}</strong></div>
+</div>
+<h2>Participation</h2>
+<div class="rf-grid">
+<div class="rf-metric">Participants<strong>{{ report.participation.total_participants }}</strong></div>
+<div class="rf-metric">Eligible<strong>{{ report.participation.eligible_participants }}</strong></div>
+<div class="rf-metric">Ineligible<strong>{{ report.participation.ineligible_participants }}</strong></div>
+<div class="rf-metric">Eligibility rate (%)<strong>{{ report.participation.eligibility_rate }}</strong></div>
+<div class="rf-metric">Average score<strong>{{ report.participation.average_score }}</strong></div>
+<div class="rf-metric">Average score (%)<strong>{{ report.participation.average_score_percentage }}</strong></div>
+<div class="rf-metric">Perfect scores<strong>{{ report.participation.perfect_scores }}</strong></div>
+</div>
+<h2>Prizes and winners</h2>
+<div class="rf-grid">
+<div class="rf-metric">Prize units<strong>{{ report.prizes.total_prizes }}</strong></div>
+<div class="rf-metric">Known estimated value (RWF)<strong>{{ report.prizes.total_estimated_value }}</strong></div>
+<div class="rf-metric">Unvalued units<strong>{{ report.prizes.unvalued_prizes }}</strong></div>
+<div class="rf-metric">Active winners<strong>{{ report.prizes.active_winners }}</strong></div>
+<div class="rf-metric">Selected<strong>{{ report.prizes.selected_winners }}</strong></div>
+<div class="rf-metric">Contacted<strong>{{ report.prizes.contacted_winners }}</strong></div>
+<div class="rf-metric">Confirmed<strong>{{ report.prizes.confirmed_winners }}</strong></div>
+<div class="rf-metric">Disqualified<strong>{{ report.prizes.disqualified_winners }}</strong></div>
+<div class="rf-metric">Delivered<strong>{{ report.prizes.delivered_prizes }}</strong></div>
+<div class="rf-metric">Pending delivery<strong>{{ report.prizes.pending_delivery }}</strong></div>
+<div class="rf-metric">Unassigned<strong>{{ report.prizes.unassigned_prizes }}</strong></div>
+<div class="rf-metric">Overall excess allocations<strong>{{ report.prizes.overallocated_prizes }}</strong></div>
+<div class="rf-metric">Delivery rate among active winners (%)<strong>{{ report.prizes.delivery_rate }}</strong></div>
+</div>
+<h2>Marketing ratios (%)</h2>
+<div class="rf-grid">
+<div class="rf-metric">Starts / views<strong>{{ report.conversion.starts_to_views_ratio }}</strong></div>
+<div class="rf-metric">Participants / views<strong>{{ report.conversion.participants_to_views_ratio }}</strong></div>
+<div class="rf-metric">Participants / starts<strong>{{ report.conversion.participants_to_starts_ratio }}</strong></div>
+<div class="rf-metric">Sponsor clicks / views<strong>{{ report.conversion.sponsor_clicks_to_views_ratio }}</strong></div>
+<div class="rf-metric">Shares / views<strong>{{ report.conversion.shares_to_views_ratio }}</strong></div>
+</div>
+<p>Distinct identities are estimates, not verified people. Shares represent actions, not confirmed publications. Ratios are not individual conversion rates and may exceed 100%. A zero denominator is reported as zero by the current service. Historical submissions may lack tracking events.</p>
+<h2>Sponsor performance</h2>
+<div class="rf-scroll"><table><thead><tr><th>Sponsor</th><th>Role</th><th>Active</th><th>Clicks</th><th>Distinct identities</th><th>Prize units</th><th>Known value (RWF)</th><th>Unvalued units</th><th>Delivered</th></tr></thead><tbody>
+{% for sponsor in report.sponsors %}<tr><td>{{ sponsor.sponsor_name }}</td><td>{{ sponsor.role }}</td><td>{{ sponsor.is_active|yesno:"Yes,No" }}</td><td>{{ sponsor.total_clicks }}</td><td>{{ sponsor.unique_visitors }}</td><td>{{ sponsor.total_prizes }}</td><td>{{ sponsor.total_estimated_value }}</td><td>{{ sponsor.unvalued_prizes }}</td><td>{{ sponsor.delivered_prizes }}</td></tr>{% empty %}<tr><td colspan="9">No sponsors.</td></tr>{% endfor %}
+</tbody></table></div><p>Clicks do not establish sales or sponsor-attributed participation.</p>
+</div>{% endblock %}

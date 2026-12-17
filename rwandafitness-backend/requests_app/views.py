@@ -1,7 +1,8 @@
 from django.conf import settings
 from django.core.mail import send_mail
 
-from rest_framework import generics, permissions
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import generics, permissions, serializers
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -399,11 +400,20 @@ class CoachingRequestStatusUpdateAPIView(
         )
 
 
+class RequestsStatsResponseSerializer(serializers.Serializer):
+    total = serializers.IntegerField(min_value=0)
+    pending = serializers.IntegerField(min_value=0)
+    accepted = serializers.IntegerField(min_value=0)
+    rejected = serializers.IntegerField(min_value=0)
+    completed = serializers.IntegerField(min_value=0)
+
+
 class RequestsStatsAPIView(APIView):
     permission_classes = [
         IsAuthenticated,
     ]
 
+    @extend_schema(responses={200: RequestsStatsResponseSerializer})
     def get(self, request):
         user = request.user
 
@@ -446,6 +456,17 @@ class CoachDashboardAPIView(APIView):
         IsAuthenticated,
     ]
 
+    @extend_schema(
+        responses={
+            200: inline_serializer(
+                name="CoachDashboardResponse",
+                fields={
+                    "stats": RequestsStatsResponseSerializer(),
+                    "recent_requests": CoachingRequestSerializer(many=True),
+                },
+            ),
+        },
+    )
     def get(self, request):
         user = request.user
 

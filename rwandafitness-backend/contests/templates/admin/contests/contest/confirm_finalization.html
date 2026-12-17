@@ -1,0 +1,15 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<h1>{{ title }}</h1>
+<p>Contest: <strong>{{ contest.title }}</strong></p>
+<p>Finalization makes the official results definitive and may trigger participant notifications. Verify all winners before continuing.</p>
+<form method="post">
+{% csrf_token %}
+{{ form.as_p }}
+<input type="hidden" name="{{ action_checkbox_name }}" value="{{ contest.pk }}">
+<input type="hidden" name="action" value="finalize_selected_contest_results">
+<input type="hidden" name="select_across" value="0">
+<input type="submit" name="apply" value="Finalize results">
+<a href="{{ back_url }}">Cancel</a>
+</form>
+{% endblock %}

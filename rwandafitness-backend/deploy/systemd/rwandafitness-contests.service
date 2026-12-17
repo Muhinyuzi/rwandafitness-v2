@@ -1,0 +1,23 @@
+[Unit]
+Description=RwandaFitness Contests Worker
+Wants=postgresql@16-main.service
+After=network.target postgresql@16-main.service
+
+[Service]
+Type=simple
+User=rwandafitness
+
+WorkingDirectory=/home/rwandafitness/rwandafitness-v2/rwandafitness-backend
+
+Environment=PYTHONUNBUFFERED=1
+
+ExecStartPre=/usr/bin/pg_isready -h localhost -p 5432
+
+ExecStart=/home/rwandafitness/rwandafitness-v2/rwandafitness-backend/env/bin/python manage.py procrastinate worker --name contests-worker --queues contests --concurrency 1 --wait --shutdown-graceful-timeout 90
+
+Restart=always
+RestartSec=15
+TimeoutStopSec=120
+
+[Install]
+WantedBy=multi-user.target

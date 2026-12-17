@@ -1,0 +1,20 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<p>Confirm this operation for the following winners:</p>
+<ul>
+{% for winner in winners %}
+<li>#{{ winner.pk }} — {{ winner.participation.user.full_name }} — {{ winner.prize }} ({{ winner.get_status_display }})</li>
+{% endfor %}
+</ul>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    {% for winner in winners %}
+    <input type="hidden" name="{{ action_checkbox_name }}" value="{{ winner.pk }}">
+    {% endfor %}
+    <input type="hidden" name="action" value="{{ action }}">
+    <input type="hidden" name="select_across" value="0">
+    <input type="submit" name="apply" value="Confirm operation">
+    <a href="{% url 'admin:contests_winner_changelist' %}">Cancel</a>
+</form>
+{% endblock %}

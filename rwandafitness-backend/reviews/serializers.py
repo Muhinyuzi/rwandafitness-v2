@@ -36,14 +36,14 @@ class ReviewSerializer(serializers.ModelSerializer):
             "updated_at",
         )
 
-    def get_client_name(self, obj):
+    def get_client_name(self, obj) -> str:
         return (
             getattr(obj.client, "full_name", "")
             or getattr(obj.client, "username", "")
             or obj.client.email
         )
 
-    def get_coach_name(self, obj):
+    def get_coach_name(self, obj) -> str:
         coach_user = obj.coach.user
 
         return (

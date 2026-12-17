@@ -54,10 +54,10 @@ class CoachingRequestSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
 
-    def get_has_review(self, obj):
+    def get_has_review(self, obj) -> bool:
         return hasattr(obj, "review")
 
-    def get_review_id(self, obj):
+    def get_review_id(self, obj) -> int | None:
         if hasattr(obj, "review"):
             return obj.review.id
 
