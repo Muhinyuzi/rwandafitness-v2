@@ -12,7 +12,6 @@ import {
   CalendarDays,
   ClipboardList,
   Gift,
-  ImageOff,
   Sparkles,
   Trophy,
 } from "lucide-react";
@@ -385,62 +384,96 @@ export default function ContestCard({
         ================================================= */}
 
         {contest.sponsors.length > 0 && (
-          <div className="mt-5 border-t border-[#007D36]/10 pt-4">
+        <div className="mt-5 border-t border-[#007D36]/10 pt-4">
 
             <p className="mb-3 text-xs font-semibold text-[#52665B]">
-              {t("sponsors.title")}
+            {t("sponsors.title")}
             </p>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="grid gap-2">
 
-              {contest.sponsors
+            {contest.sponsors
                 .slice(0, 4)
                 .map(({id, sponsor}) => (
-                  <div
+
+                <div
                     key={id}
-                    title={sponsor.name}
                     className={[
-                      "flex h-11 w-11 items-center",
-                      "justify-center overflow-hidden",
-                      "rounded-lg border border-slate-200",
-                      "bg-white p-1.5",
+                    "flex min-w-0 items-center gap-3",
+                    "rounded-xl border border-slate-100",
+                    "bg-white p-2.5",
+                    "transition-colors",
+                    "hover:border-[#007D36]/20",
                     ].join(" ")}
-                  >
+                >
+
+                    {/* SPONSOR LOGO */}
+
+                    <div
+                    className={[
+                        "flex h-16 w-16 shrink-0",
+                        "items-center justify-center",
+                        "overflow-hidden rounded-lg",
+                        "border border-slate-100",
+                        "bg-white p-1",
+                    ].join(" ")}
+                    >
+
                     {sponsor.logo ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
                         src={sponsor.logo}
                         alt={sponsor.name}
                         loading="lazy"
                         decoding="async"
                         className="h-full w-full object-contain"
-                      />
+                        />
                     ) : (
-                      <ImageOff
-                        size={17}
-                        role="img"
-                        aria-label={sponsor.name}
-                        className="text-[#52665B]"
-                      />
+                        <span
+                        aria-hidden="true"
+                        className="text-xl font-extrabold text-[#007D36]"
+                        >
+                        {sponsor.name.trim().charAt(0).toUpperCase()}
+                        </span>
                     )}
-                  </div>
+
+                    </div>
+
+                    {/* SPONSOR NAME */}
+
+                    <div className="min-w-0 flex-1">
+
+                    <p
+                        className={[
+                        "break-words text-sm font-bold",
+                        "leading-snug text-[#003D24]",
+                        ].join(" ")}
+                    >
+                        {sponsor.name}
+                    </p>
+
+                    </div>
+
+                </div>
+
                 ))}
 
-              {contest.sponsors.length > 4 && (
+            {contest.sponsors.length > 4 && (
                 <span
-                  className={[
-                    "flex h-11 w-11 items-center",
-                    "justify-center rounded-lg",
-                    "bg-[#F3FAF6]",
-                    "text-xs font-bold text-[#007D36]",
-                  ].join(" ")}
+                className={[
+                    "inline-flex w-fit items-center",
+                    "rounded-lg bg-[#F3FAF6]",
+                    "px-3 py-2 text-xs",
+                    "font-bold text-[#007D36]",
+                ].join(" ")}
                 >
-                  +{contest.sponsors.length - 4}
+                +{contest.sponsors.length - 4}
                 </span>
-              )}
+            )}
 
             </div>
-          </div>
+
+        </div>
         )}
 
         {/* =================================================

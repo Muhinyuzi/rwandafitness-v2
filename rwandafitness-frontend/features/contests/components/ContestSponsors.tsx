@@ -6,7 +6,6 @@ import {useState} from "react";
 
 import {
   ArrowUpRight,
-  Building2,
   Dumbbell,
   Globe,
   Handshake,
@@ -25,6 +24,7 @@ import type {
 
 import {eventService} from "../services/event.service";
 
+
 // =========================================================
 // TYPES
 // =========================================================
@@ -39,6 +39,7 @@ interface SponsorCardProps {
   contestSponsor: ContestSponsor;
 }
 
+
 // =========================================================
 // SAFE WEBSITE URL
 // =========================================================
@@ -46,6 +47,7 @@ interface SponsorCardProps {
 function getSafeWebsiteUrl(
   website: string,
 ): string | null {
+
   const value = website.trim();
 
   if (!value) {
@@ -53,6 +55,7 @@ function getSafeWebsiteUrl(
   }
 
   try {
+
     const url = new URL(value);
 
     if (
@@ -73,6 +76,7 @@ function getSafeWebsiteUrl(
   }
 }
 
+
 // =========================================================
 // SPONSOR LOGO
 // =========================================================
@@ -82,19 +86,25 @@ function SponsorLogo({
 }: {
   sponsor: Sponsor;
 }) {
+
   const [failed, setFailed] = useState(false);
+
+  const initial =
+    sponsor.name.trim().charAt(0).toUpperCase() || "S";
 
   return (
     <div
       className={[
-        "flex h-28 w-full",
+        "relative flex aspect-[16/9] w-full",
         "items-center justify-center",
-        "overflow-hidden rounded-xl",
-        "border border-[#007D36]/10",
-        "bg-white p-5",
+        "overflow-hidden",
+        "bg-gradient-to-br",
+        "from-white via-[#F8FCF9] to-[#E3F4E9]",
       ].join(" ")}
     >
+
       {sponsor.logo && !failed ? (
+
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={sponsor.logo}
@@ -102,27 +112,53 @@ function SponsorLogo({
           loading="lazy"
           decoding="async"
           onError={() => setFailed(true)}
-          className="h-full w-full object-contain"
+          className={[
+            "h-full w-full object-contain",
+            "p-3 sm:p-4",
+          ].join(" ")}
         />
+
       ) : (
+
         <div
           className={[
-            "flex h-16 w-16",
+            "flex h-24 w-24",
             "items-center justify-center",
-            "rounded-2xl bg-[#E1F5E8]",
+            "rounded-2xl bg-white",
+            "border border-[#007D36]/10",
+            "shadow-sm",
           ].join(" ")}
         >
-          <Building2
-            size={34}
-            strokeWidth={1.5}
-            className="text-[#007D36]"
+
+          <span
             aria-hidden="true"
-          />
+            className={[
+              "text-4xl font-extrabold",
+              "text-[#007D36]",
+            ].join(" ")}
+          >
+            {initial}
+          </span>
+
         </div>
+
       )}
+
+      {/* BRAND ACCENT */}
+
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 flex h-1"
+      >
+        <div className="flex-1 bg-[#007D36]"/>
+        <div className="flex-1 bg-[#FFD21A]"/>
+        <div className="flex-1 bg-[#00CFFF]"/>
+      </div>
+
     </div>
   );
 }
+
 
 // =========================================================
 // SPONSOR CARD
@@ -132,6 +168,7 @@ function SponsorCard({
   contestSlug,
   contestSponsor,
 }: SponsorCardProps) {
+
   const t = useTranslations("Contests");
 
   const {sponsor} = contestSponsor;
@@ -152,35 +189,53 @@ function SponsorCard({
     websiteUrl || gymHref || coachHref,
   );
 
+
   // =======================================================
   // MARKETING TRACKING
   // =======================================================
 
   function trackSponsorClick() {
+
     void eventService.trackSponsorClick(
       contestSlug,
       sponsor.id,
-      {
-        // Allow the request to continue independently
-        // of the component lifecycle.
-      },
+      {},
     );
+
   }
 
-  const actionClassName = [
-    "flex w-full items-center gap-2",
-    "rounded-xl border",
-    "border-[#007D36]/15",
-    "bg-white px-4 py-3",
+
+  // =======================================================
+  // ACTION STYLES
+  // =======================================================
+
+  const baseActionClassName = [
+    "flex w-full items-center gap-2.5",
+    "rounded-xl px-4 py-3",
     "text-sm font-semibold",
-    "text-[#007D36]",
-    "transition-colors",
-    "hover:border-[#007D36]/30",
-    "hover:bg-[#F3FAF6]",
+    "transition-colors duration-200",
     "focus-visible:outline-2",
     "focus-visible:outline-offset-2",
     "focus-visible:outline-[#007D36]",
   ].join(" ");
+
+
+  const primaryActionClassName = [
+    baseActionClassName,
+    "border border-transparent",
+    "bg-[#007D36] text-white",
+    "hover:bg-[#003D24]",
+  ].join(" ");
+
+
+  const secondaryActionClassName = [
+    baseActionClassName,
+    "border border-[#007D36]/15",
+    "bg-white text-[#007D36]",
+    "hover:border-[#007D36]/30",
+    "hover:bg-[#F3FAF6]",
+  ].join(" ");
+
 
   // =======================================================
   // RENDER
@@ -190,16 +245,16 @@ function SponsorCard({
     <article
       className={[
         "flex h-full min-w-0 flex-col",
-        "rounded-2xl border",
-        "border-[#007D36]/10",
-        "bg-white p-5 shadow-sm",
+        "overflow-hidden rounded-2xl",
+        "border border-[#007D36]/10",
+        "bg-white shadow-sm",
         "transition-shadow duration-300",
-        "hover:shadow-lg",
+        "hover:shadow-md",
       ].join(" ")}
     >
 
       {/* =================================================
-          SPONSOR LOGO
+          SPONSOR IMAGE
       ================================================= */}
 
       <SponsorLogo
@@ -207,162 +262,199 @@ function SponsorCard({
         sponsor={sponsor}
       />
 
-      {/* =================================================
-          SPONSOR NAME
-      ================================================= */}
-
-      <h3
-        className={[
-          "mt-5 break-words",
-          "text-xl font-extrabold",
-          "leading-snug text-[#003D24]",
-        ].join(" ")}
-      >
-        {sponsor.name}
-      </h3>
 
       {/* =================================================
-          SPONSOR CITY
+          SPONSOR CONTENT
       ================================================= */}
 
-      {sponsor.city.trim() && (
-        <div
+      <div className="flex flex-1 flex-col p-5">
+
+        {/* SPONSOR NAME */}
+
+        <h3
           className={[
-            "mt-2 flex items-center gap-2",
-            "text-sm text-[#52665B]",
+            "break-words text-xl",
+            "font-extrabold leading-snug",
+            "text-[#003D24]",
           ].join(" ")}
         >
-          <MapPin
-            size={16}
-            className="shrink-0 text-[#007D36]"
-            aria-hidden="true"
-          />
+          {sponsor.name}
+        </h3>
 
-          <span className="break-words">
-            {sponsor.city}
-          </span>
-        </div>
-      )}
 
-      {/* =================================================
-          SPONSOR DESCRIPTION
-      ================================================= */}
+        {/* SPONSOR CITY */}
 
-      {sponsor.description.trim() && (
-        <p
-          className={[
-            "mt-4 whitespace-pre-wrap",
-            "break-words text-sm",
-            "leading-relaxed text-[#52665B]",
-          ].join(" ")}
-        >
-          {sponsor.description}
-        </p>
-      )}
-
-      {/* =================================================
-          SPONSOR LINKS
-      ================================================= */}
-
-      {hasLinks && (
-        <div className="mt-auto pt-6">
+        {sponsor.city.trim() && (
 
           <div
             className={[
-              "space-y-2",
-              "border-t border-[#007D36]/10",
-              "pt-4",
+              "mt-2 flex items-center gap-2",
+              "text-sm text-[#52665B]",
             ].join(" ")}
           >
 
-            {/* GYM PROFILE */}
+            <MapPin
+              size={17}
+              className="shrink-0 text-[#007D36]"
+              aria-hidden="true"
+            />
 
-            {gymHref && (
-              <Link
-                href={gymHref}
-                onClick={trackSponsorClick}
-                className={actionClassName}
-              >
-                <Dumbbell
-                  size={18}
-                  className="shrink-0"
-                  aria-hidden="true"
-                />
-
-                <span className="min-w-0 flex-1">
-                  {t("sponsors.viewGym")}
-                </span>
-
-                <ArrowUpRight
-                  size={16}
-                  className="shrink-0"
-                  aria-hidden="true"
-                />
-              </Link>
-            )}
-
-            {/* COACH PROFILE */}
-
-            {coachHref && (
-              <Link
-                href={coachHref}
-                onClick={trackSponsorClick}
-                className={actionClassName}
-              >
-                <UserRound
-                  size={18}
-                  className="shrink-0"
-                  aria-hidden="true"
-                />
-
-                <span className="min-w-0 flex-1">
-                  {t("sponsors.viewCoach")}
-                </span>
-
-                <ArrowUpRight
-                  size={16}
-                  className="shrink-0"
-                  aria-hidden="true"
-                />
-              </Link>
-            )}
-
-            {/* EXTERNAL WEBSITE */}
-
-            {websiteUrl && (
-              <a
-                href={websiteUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={trackSponsorClick}
-                className={actionClassName}
-              >
-                <Globe
-                  size={18}
-                  className="shrink-0"
-                  aria-hidden="true"
-                />
-
-                <span className="min-w-0 flex-1">
-                  {t("sponsors.visitWebsite")}
-                </span>
-
-                <ArrowUpRight
-                  size={16}
-                  className="shrink-0"
-                  aria-hidden="true"
-                />
-              </a>
-            )}
+            <span className="break-words">
+              {sponsor.city}
+            </span>
 
           </div>
 
-        </div>
-      )}
+        )}
+
+
+        {/* SPONSOR DESCRIPTION */}
+
+        {sponsor.description.trim() && (
+
+          <p
+            className={[
+              "mt-3 whitespace-pre-wrap",
+              "break-words text-sm",
+              "leading-relaxed text-[#52665B]",
+            ].join(" ")}
+          >
+            {sponsor.description}
+          </p>
+
+        )}
+
+
+        {/* =================================================
+            SPONSOR LINKS
+        ================================================= */}
+
+        {hasLinks && (
+
+          <div className="mt-auto pt-5">
+
+            <div
+              className={[
+                "space-y-2",
+                "border-t border-[#007D36]/10",
+                "pt-4",
+              ].join(" ")}
+            >
+
+              {/* GYM PROFILE */}
+
+              {gymHref && (
+
+                <Link
+                  href={gymHref}
+                  onClick={trackSponsorClick}
+                  className={primaryActionClassName}
+                >
+
+                  <Dumbbell
+                    size={18}
+                    className="shrink-0"
+                    aria-hidden="true"
+                  />
+
+                  <span className="min-w-0 flex-1">
+                    {t("sponsors.viewGym")}
+                  </span>
+
+                  <ArrowUpRight
+                    size={17}
+                    className="shrink-0"
+                    aria-hidden="true"
+                  />
+
+                </Link>
+
+              )}
+
+
+              {/* COACH PROFILE */}
+
+              {coachHref && (
+
+                <Link
+                  href={coachHref}
+                  onClick={trackSponsorClick}
+                  className={
+                    gymHref
+                      ? secondaryActionClassName
+                      : primaryActionClassName
+                  }
+                >
+
+                  <UserRound
+                    size={18}
+                    className="shrink-0"
+                    aria-hidden="true"
+                  />
+
+                  <span className="min-w-0 flex-1">
+                    {t("sponsors.viewCoach")}
+                  </span>
+
+                  <ArrowUpRight
+                    size={17}
+                    className="shrink-0"
+                    aria-hidden="true"
+                  />
+
+                </Link>
+
+              )}
+
+
+              {/* EXTERNAL WEBSITE */}
+
+              {websiteUrl && (
+
+                <a
+                  href={websiteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={trackSponsorClick}
+                  className={
+                    gymHref || coachHref
+                      ? secondaryActionClassName
+                      : primaryActionClassName
+                  }
+                >
+
+                  <Globe
+                    size={18}
+                    className="shrink-0"
+                    aria-hidden="true"
+                  />
+
+                  <span className="min-w-0 flex-1">
+                    {t("sponsors.visitWebsite")}
+                  </span>
+
+                  <ArrowUpRight
+                    size={17}
+                    className="shrink-0"
+                    aria-hidden="true"
+                  />
+
+                </a>
+
+              )}
+
+            </div>
+
+          </div>
+
+        )}
+
+      </div>
 
     </article>
   );
 }
+
 
 // =========================================================
 // CONTEST SPONSORS
@@ -372,7 +464,9 @@ export default function ContestSponsors({
   contestSlug,
   sponsors,
 }: ContestSponsorsProps) {
+
   const t = useTranslations("Contests");
+
 
   // Sort without mutating the original API response.
 
@@ -381,6 +475,7 @@ export default function ContestSponsors({
       first.display_order - second.display_order ||
       first.id - second.id,
   );
+
 
   return (
     <section
@@ -409,11 +504,13 @@ export default function ContestSponsors({
             "text-[#007E9B]",
           ].join(" ")}
         >
+
           <Handshake
             size={26}
             strokeWidth={1.8}
             aria-hidden="true"
           />
+
         </div>
 
         <div className="min-w-0">
@@ -442,6 +539,7 @@ export default function ContestSponsors({
 
       </div>
 
+
       <div
         aria-hidden="true"
         className={[
@@ -450,11 +548,13 @@ export default function ContestSponsors({
         ].join(" ")}
       />
 
+
       {/* =================================================
           SPONSORS GRID
       ================================================= */}
 
       {orderedSponsors.length > 0 ? (
+
         <div
           className={[
             "mt-6 grid min-w-0 gap-5",
@@ -463,14 +563,19 @@ export default function ContestSponsors({
             "xl:grid-cols-3",
           ].join(" ")}
         >
+
           {orderedSponsors.map((contestSponsor) => (
+
             <SponsorCard
               key={contestSponsor.id}
               contestSlug={contestSlug}
               contestSponsor={contestSponsor}
             />
+
           ))}
+
         </div>
+
       ) : (
 
         /* ===============================================
@@ -483,10 +588,11 @@ export default function ContestSponsors({
             "items-center justify-center",
             "rounded-xl border border-dashed",
             "border-[#007D36]/20",
-            "bg-[#F3FAF6] px-5 py-10",
+            "bg-[#F8FCF9] px-5 py-10",
             "text-center",
           ].join(" ")}
         >
+
           <Handshake
             size={42}
             strokeWidth={1.5}
@@ -497,7 +603,9 @@ export default function ContestSponsors({
           <p className="mt-4 text-sm text-[#52665B]">
             {t("sponsors.empty")}
           </p>
+
         </div>
+
       )}
 
     </section>

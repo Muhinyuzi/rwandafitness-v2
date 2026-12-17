@@ -8,6 +8,7 @@ import type {
 
 import type {
   ContestWinners,
+  OfficialWinnersResponse,
 } from "../types/winner.types";
 
 // =========================================================
@@ -25,13 +26,18 @@ export interface WinnerRequestOptions {
   signal?: AbortSignal;
 }
 
+export interface OfficialWinnersRequestOptions
+  extends WinnerRequestOptions {
+  page?: number;
+}
+
 // =========================================================
 // WINNER SERVICE
 // =========================================================
 
 export const winnerService = {
   // -------------------------------------------------------
-  // GET OFFICIALLY PUBLISHED WINNERS
+  // GET OFFICIALLY PUBLISHED WINNERS BY CONTEST
   // -------------------------------------------------------
 
   async getByContest(
@@ -51,6 +57,33 @@ export const winnerService = {
 
     return apiClient.get<ContestWinners>(
       `${BASE_PATH}${encodedSlug}/winners/?${params.toString()}`,
+      {
+        auth: "none",
+        signal,
+      },
+    );
+  },
+
+  // -------------------------------------------------------
+  // GET ALL OFFICIAL WINNERS (PAGINATED)
+  // -------------------------------------------------------
+
+  async getOfficialWinners(
+    options: OfficialWinnersRequestOptions = {},
+  ): Promise<OfficialWinnersResponse> {
+    const {
+      language = "en",
+      page = 1,
+      signal,
+    } = options;
+
+    const params = new URLSearchParams();
+
+    params.set("lang", language);
+    params.set("page", String(page));
+
+    return apiClient.get<OfficialWinnersResponse>(
+      `${BASE_PATH}winners/?${params.toString()}`,
       {
         auth: "none",
         signal,

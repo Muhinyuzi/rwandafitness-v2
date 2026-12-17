@@ -29,7 +29,9 @@
       "kinyarwanda": "Kinyarwanda"
     },
     "videos": "Amashusho",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "contests": "Amarushanwa",
+    "fitnessTools": "Ibikoresho bipima"
   },
   "HomePage": {
     "hero": {
@@ -833,12 +835,26 @@
     "markingAll": "Birimo gukorwa...",
     "unread": "Ntirayasomwa",
     "open": "Fungura",
+    "opening": "Birimo gufungurwa...",
     "messages": {
-      "loadFailed": "Ntibyashobotse gufungura notifications zawe."
+      "loadFailed": "Ntibyashobotse gufungura notifications zawe.",
+      "markReadFailed": "Ntibyashobotse gushyira iyi notification mu zasomwe. Ongera ugerageze.",
+      "markAllReadFailed": "Ntibyashobotse gushyira notifications zose mu zasomwe. Ongera ugerageze.",
+      "forbidden": "Nta burenganzira ufite bwo gukora iki gikorwa.",
+      "invalidLink": "Iyi notification irimo link itemewe."
+    },
+    "types": {
+      "contest_participation": "Kwitabira irushanwa",
+      "contest_closed": "Irushanwa ryarangiye",
+      "contest_canceled": "Irushanwa ryahagaritswe",
+      "contest_winner": "Uwatsinze irushanwa",
+      "contest_winner_disqualified": "Impinduka ku byerekeye uwatsinze",
+      "contest_results": "Ibyavuye mu irushanwa",
+      "contest_prize_delivered": "Igihembo cyatanzwe"
     },
     "empty": {
       "title": "Nta notifications urabona",
-      "description": "Amakuru ajyanye na coaching requests n'ibindi bikorwa byawe kuri RwandaFitness azajya agaragara hano.",
+      "description": "Amakuru ajyanye na coaching requests, amarushanwa n'ibindi bikorwa byawe kuri RwandaFitness azajya agaragara hano.",
       "dashboard": "Jya kuri Dashboard"
     }
   },
@@ -1096,7 +1112,80 @@
       "submittedAt": "Waritabiriye ku wa {date}",
       "viewContest": "Reba irushanwa",
       "viewResults": "Reba ibisubizo byanjye",
-      "resultsPending": "Ibisubizo ntibiraboneka"
+      "resultsPending": "Ibisubizo ntibiraboneka",
+      "metadata": {
+        "title": "Amarushanwa nitabiriye | RwandaFitness",
+        "description": "Reba amateka y'amarushanwa witabiriye, ibisubizo byawe n'ibihembo."
+      },
+      "summary": {
+        "total": "{count, plural, one {Irushanwa # witabiriye} other {Amarushanwa # witabiriye}}",
+        "showing": "Haragaragara amarushanwa kuva kuri {from} kugeza kuri {to} muri {total} witabiriye"
+      },
+      "states": {
+        "checkingAuthentication": "Turimo kugenzura konti yawe...",
+        "authenticationRequired": "Ugomba kwinjira muri konti yawe",
+        "redirectingToLogin": "Injira muri konti yawe kugira ngo urebe amarushanwa witabiriye. Turakujyana ku rupapuro rwo kwinjira.",
+        "refreshing": "Turimo kuvugurura amakuru y’amarushanwa witabiriye...",
+        "loading": "Turimo kuzana amarushanwa witabiriye..."
+      },
+      "contestStatuses": {
+        "draft": "Ririmo gutegurwa",
+        "published": "Ryamaze gutangazwa",
+        "closed": "Ryafunzwe",
+        "completed": "Ryarangiye",
+        "canceled": "Ryahagaritswe"
+      },
+      "statuses": {
+        "confirmed": "Ubwitabire bwawe bwemejwe",
+        "contest_canceled": "Irushanwa ryahagaritswe",
+        "awaiting_results": "Ibisubizo birategerejwe",
+        "not_eligible": "Ntiwujuje ibisabwa muri tombola",
+        "awaiting_draw": "Tombola irategerejwe",
+        "awaiting_final_results": "Ibisubizo bya nyuma birategerejwe",
+        "winner": "Watsindiye igihembo",
+        "not_selected": "Nta gihembo watsindiye",
+        "prize_delivered": "Igihembo cyatanzwe"
+      },
+      "eligibility": {
+        "pending": "Kwemererwa biracyategerejwe",
+        "eligible": "Wujuje ibisabwa kugira ngo witabire tombola",
+        "not_eligible": "Ntiwujuje ibisabwa kugira ngo witabire tombola",
+        "unavailable": "Amakuru yo kwemererwa ntaboneka"
+      },
+      "card": {
+        "reference": "Nimero y'ubwitabire: {id}",
+        "submittedAt": "Byoherejwe ku wa {date}",
+        "endsAt": "Rizarangira ku wa {date}",
+        "score": "Amanota yawe",
+        "percentage": "Amanota ku ijana",
+        "resultsFinalized": "Ibisubizo bya nyuma byemejwe",
+        "yourPrize": "Igihembo cyawe",
+        "sponsoredBy": "Umuterankunga",
+        "prizeDeliveredAt": "Igihembo cyatanzwe ku wa {date}",
+        "awaitingPrizeDelivery": "Gutanga igihembo biracyategerejwe",
+        "canceledNotice": "Iri rushanwa ryahagaritswe. Amakuru y’uko waryitabiriye aracyabitswe."
+      },
+      "actions": {
+        "viewResults": "Reba ibisubizo byanjye",
+        "viewContest": "Reba irushanwa",
+        "login": "Injira",
+        "browseContests": "Reba amarushanwa"
+      },
+      "errors": {
+        "forbidden": "Ntiwemerewe kureba aya makuru y’ubwitabire.",
+        "invalidResponse": "Amakuru y’ubwitabire yaturutse kuri seriveri ntabwo yemewe. Ongera ugerageze.",
+        "loadFailed": "Ntibyashobotse kuzana amarushanwa witabiriye. Ongera ugerageze.",
+        "title": "Ntibyashobotse kuzana amarushanwa witabiriye"
+      },
+      "empty": {
+        "title": "Nta rushanwa uritabira",
+        "description": "Reba amarushanwa yacu maze witabire irushanwa ryawe rya mbere."
+      },
+      "pagination": {
+        "label": "Amapaji y’amarushanwa witabiriye",
+        "pageOf": "Urupapuro rwa {page} kuri {total}",
+        "goToPage": "Jya ku rupapuro rwa {page}"
+      }
     },
     "results": {
       "title": "Ibisubizo byanjye by'irushanwa",
@@ -1136,6 +1225,181 @@
       "finalized": "Ibisubizo bya nyuma byemejwe",
       "provisional": "Gutangaza abatsinze biracyakomeje."
     },
+    "officialWinners": {
+      "metadata": {
+        "title": "Abatsinze amarushanwa | RwandaFitness",
+        "description": "Menya abatsinze amarushanwa ya RwandaFitness batangajwe ku mugaragaro, ibihembo batsindiye n'abaterankunga bacu."
+      },
+      "title": "Abatsinze amarushanwa",
+      "description": "Twishimire abatsinze amarushanwa yacu, tumenye ibihembo batsindiye n'abaterankunga bashyigikiye umuryango wa RwandaFitness.",
+      "winnerBadge": "Uwatsinze wemejwe",
+      "winnerLabel": "Uwatsinze",
+      "prizeWon": "Igihembo yatsindiye",
+      "sponsoredBy": "Umuterankunga: {name}",
+      "delivered": "Igihembo cyatanzwe",
+      "pendingDelivery": "Gutanga igihembo biracyategerejwe",
+      "publishedOn": "Byatangajwe ku wa {date}",
+      "resultsFinalized": "Ibisubizo bya nyuma byemejwe",
+      "summary": {
+        "winnerCount": "{count, plural, one {Uwatsinze # watangajwe} other {Abatsinze # batangajwe}}",
+        "total": "{count, plural, one {Irushanwa # ryatangaje abatsinze} other {Amarushanwa # yatangaje abatsinze}}",
+        "showing": "Haragaragara amarushanwa kuva kuri {from} kugeza kuri {to} muri {total}"
+      },
+      "actions": {
+        "viewContest": "Reba irushanwa",
+        "browseContests": "Reba amarushanwa"
+      },
+      "states": {
+        "loading": "Turimo kuzana urutonde rw'abatsinze...",
+        "refreshing": "Turimo kuvugurura urutonde rw'abatsinze..."
+      },
+      "errors": {
+        "title": "Ntibyashobotse kuzana urutonde rw'abatsinze",
+        "invalidResponse": "Amakuru y'abatsinze yaturutse kuri seriveri ntabwo yemewe. Ongera ugerageze.",
+        "loadFailed": "Ntibyashobotse kuzana urutonde rw'abatsinze. Ongera ugerageze."
+      },
+      "empty": {
+        "title": "Nta batsinze baratangazwa",
+        "description": "Abatsinze bazagaragara hano nibamara gutangazwa ku mugaragaro. Reba amarushanwa yacu kugira ngo nawe ugire amahirwe yo gutsindira ibihembo."
+      },
+      "pagination": {
+        "label": "Amapaji y'urutonde rw'abatsinze",
+        "pageOf": "Urupapuro rwa {page} kuri {total}",
+        "goToPage": "Jya ku rupapuro rwa {page}"
+      }
+    },
+    "howItWorks": {
+      "metadata": {
+        "title": "Uko amarushanwa akora | RwandaFitness",
+        "description": "Menya uko witabira amarushanwa ya RwandaFitness ku buntu, uko wuzuza ibisabwa n'uko ushobora gutsindira ibihembo bitangwa n'abafatanyabikorwa bacu."
+      },
+      "hero": {
+        "badge": "Amarushanwa ya RwandaFitness",
+        "title": "Uko amarushanwa akora",
+        "description": "Gerageza ubumenyi bwawe, wongere ubumenyi mu bijyanye na fitness kandi ubone amahirwe yo gutsindira ibihembo bitangwa n'abafatanyabikorwa bacu. Kwitabira ni ubuntu.",
+        "slogan": "Kina • Iga • Tsinda"
+      },
+      "actions": {
+        "exploreContests": "Reba amarushanwa",
+        "viewWinners": "Abatsinze amarushanwa"
+      },
+      "steps": {
+        "title": "Intambwe esheshatu zoroshye",
+        "description": "Menya ibyo ukeneye byose kugira ngo witabire amarushanwa ya RwandaFitness.",
+        "items": {
+          "explore": {
+            "title": "Reba amarushanwa",
+            "description": "Reba amarushanwa ahari, amatariki yayo n'ibihembo bitangwa n'abafatanyabikorwa bacu."
+          },
+          "rules": {
+            "title": "Soma amabwiriza y'irushanwa",
+            "description": "Menya ibisabwa kugira ngo witabire, amanota fatizo asabwa n'uburyo abatsinze batoranywa."
+          },
+          "quiz": {
+            "title": "Subiza ibibazo bya fitness",
+            "description": "Subiza ibibazo bijyanye na fitness, imyitozo ngororamubiri n'imibereho myiza. Ushobora gutangira udafite konti."
+          },
+          "submit": {
+            "title": "Ohereza ibisubizo byawe",
+            "description": "Suzuma ibisubizo byawe, injira muri konti yawe cyangwa ufungure konti ya RwandaFitness ku buntu, wemere amabwiriza y'irushanwa maze wohereze ibisubizo byawe."
+          },
+          "qualify": {
+            "title": "Uzuza ibisabwa",
+            "description": "Gira amanota fatizo asabwa kandi wuzuze ibindi bisabwa byose kugira ngo ubashe kujya mu bahatanira ibihembo."
+          },
+          "winners": {
+            "title": "Menya abatsinze",
+            "description": "Reba ibisubizo byawe kandi usure urupapuro rw'abatsinze nyuma y'uko batangajwe ku mugaragaro."
+          }
+        }
+      },
+      "principles": {
+        "title": "Amahame y'amarushanwa yacu",
+        "description": "Amarushanwa ya RwandaFitness agamije kongera ubumenyi mu bijyanye na fitness no gushishikariza abantu kwitabira imyitozo ngororamubiri.",
+        "items": {
+          "freeParticipation": {
+            "title": "Kwitabira ni ubuntu",
+            "description": "Nta mafaranga yo kwitabira, nta ngwate kandi nta mafaranga usabwa gushyiraho."
+          },
+          "noPurchase": {
+            "title": "Nta kintu usabwa kugura",
+            "description": "Ntusabwa kugura igicuruzwa, ifatabuguzi cyangwa serivisi kugira ngo witabire."
+          },
+          "educational": {
+            "title": "Kongera ubumenyi muri fitness",
+            "description": "Amarushanwa yacu ashishikariza abantu kwiga ibijyanye na fitness, imyitozo ngororamubiri n'imibereho myiza."
+          },
+          "fairSelection": {
+            "title": "Guhitamo abatsinze mu mucyo",
+            "description": "Abatsinze batoranywa hakurikijwe ibisabwa n'uburyo bwo kubatoranya bisobanurwa mu mabwiriza y'irushanwa."
+          },
+          "officialResults": {
+            "title": "Ibisubizo byemewe",
+            "description": "Abitabiriye bashobora kureba ibisubizo byabo, naho abatsinze batangazwa ku mugaragaro kuri RwandaFitness."
+          },
+          "sponsoredPrizes": {
+            "title": "Ibihembo by'abaterankunga",
+            "description": "Ibihembo bishobora kuba ifatabuguzi rya gym, amasomo y'imyitozo atangwa n'abatoza, ibikoresho bya fitness n'ibindi bihembo bitangwa n'abafatanyabikorwa bacu."
+          }
+        }
+      },
+      "selection": {
+        "title": "Uko abatsinze batoranywa",
+        "description": "Iyo irushanwa rirangiye, abitabiriye bagize amanota fatizo asabwa kandi bujuje ibindi bisabwa byose bashyirwa mu bahatanira ibihembo. Abatsinze batoranywa muri abo bantu hakoreshejwe uburyo bwo guhitamo ku buryo bw'amahirwe, hakurikijwe amabwiriza y'irushanwa.",
+        "importantTitle": "Kuzuza ibisabwa ntibivuze ko uzatsindira igihembo",
+        "importantDescription": "Kugira amanota fatizo asabwa biguha amahirwe yo kujya mu bahatanira ibihembo, igihe wujuje n'ibindi bisabwa byose. Ibi ntibikwizeza ko uzatsindira igihembo. Umubare w'abatsinze uterwa n'ibihembo bihari n'amabwiriza y'irushanwa."
+      },
+      "faq": {
+        "title": "Ibibazo bikunze kubazwa",
+        "description": "Bona ibisubizo by'ibibazo bikunze kubazwa ku marushanwa ya RwandaFitness.",
+        "items": {
+          "free": {
+            "question": "Kwitabira ni ubuntu koko?",
+            "answer": "Yego. Kwitabira amarushanwa ya RwandaFitness ni ubuntu. Nta kintu usabwa kugura, nta mafaranga usabwa kwishyura cyangwa gutanga nk'ingwate."
+          },
+          "account": {
+            "question": "Ese ngomba kugira konti ya RwandaFitness?",
+            "answer": "Ushobora gutangira gusubiza ibibazo udafite konti. Ariko ugomba kwinjira muri konti yawe cyangwa gufungura konti ku buntu mbere yo kohereza ibisubizo byawe."
+          },
+          "eligibility": {
+            "question": "Ni nde wemerewe kwitabira?",
+            "answer": "Ibisabwa kugira ngo umuntu yitabire bishobora gutandukana bitewe n'irushanwa. Soma amabwiriza ya buri rushanwa mbere yo kuryitabira."
+          },
+          "multipleEntries": {
+            "question": "Ese nshobora kwitabira irushanwa inshuro zirenze imwe?",
+            "answer": "Oya. Buri muntu yemerewe kohereza ibisubizo rimwe gusa muri buri rushanwa. Ushobora kwitabira andi marushanwa ahari igihe wujuje ibisabwa."
+          },
+          "selection": {
+            "question": "Abatsinze batoranywa bate?",
+            "answer": "Abatsinze batoranywa ku buryo bw'amahirwe mu bitabiriye bagize amanota fatizo asabwa kandi bujuje ibindi bisabwa byose, hakurikijwe amabwiriza y'irushanwa."
+          },
+          "results": {
+            "question": "Nzabona ryari ibisubizo byanjye?",
+            "answer": "Amanota yawe n'amakuru agaragaza niba wujuje ibisabwa biboneka nyuma y'uko irushanwa rirangiye. Ushobora kubireba mu gice cy'amarushanwa witabiriye. Abatsinze batangazwa ku mugaragaro nyuma yo kubatoranya no kugenzura ko bujuje ibisabwa."
+          },
+          "prizes": {
+            "question": "Ni ibihe bihembo nshobora gutsindira?",
+            "answer": "Ibihembo biratandukanye bitewe n'irushanwa. Bishobora kuba ifatabuguzi rya gym, amasomo y'imyitozo atangwa n'abatoza, ibikoresho bya fitness n'ibindi bihembo bitangwa n'abaterankunga. Ibihembo bihari bigaragara ku rupapuro rwa buri rushanwa."
+          },
+          "delivery": {
+            "question": "Nzahabwa nte igihembo cyanjye?",
+            "answer": "Abatsinze bazahabwa amabwiriza ajyanye n'uko bazakira cyangwa bazajya gufata ibihembo byabo. Uburyo bwo gutanga igihembo buterwa n'ubwoko bwacyo, umuterankunga n'amabwiriza y'irushanwa."
+          },
+          "cancellation": {
+            "question": "Bigenda bite iyo irushanwa rihagaritswe burundu?",
+            "answer": "Iyo irushanwa rihagaritswe burundu, amakuru yaryo avugururwa kuri RwandaFitness. Ibisubizo wohereje bikomeza kugaragara mu mateka y'amarushanwa witabiriye. Hakurikizwa amabwiriza y'irushanwa ajyanye n'ihagarikwa ryaryo."
+          }
+        }
+      },
+      "notice": {
+        "title": "Jya usoma amabwiriza y'irushanwa",
+        "description": "Uru rupapuro rutanga amakuru rusange ku marushanwa ya RwandaFitness. Buri rushanwa rifite amabwiriza yaryo, ibisabwa kugira ngo umuntu yitabire, amatariki, ibihembo n'uburyo abatsinze batoranywa. Jya usoma amabwiriza mbere yo kwitabira."
+      },
+      "cta": {
+        "title": "Witeguye kwitabira irushanwa rikurikira?",
+        "description": "Gerageza ubumenyi bwawe muri fitness, menya abafatanyabikorwa bacu kandi ubone amahirwe yo gutsindira ibihembo. Kwitabira ni ubuntu."
+      }
+    },        
     "actions": {
       "participate": "Itabire irushanwa",
       "login": "Injira",
@@ -1184,6 +1448,425 @@
       "submitFailed": "Ntibyashobotse kohereza ibisubizo byawe.",
       "shareFailed": "Ntibyashobotse gusangiza abandi iri rushanwa."
     }
-  }
+  },
+
+  "FitnessTools": {
+    "metadata": {
+      "title": "Ibikoresho bya Fitness by'Ubuntu | RwandaFitness",
+      "description": "Koresha ibikoresho by'ubuntu bya BMI, BMR, TDEE, Macros na 1RM. Menya umubiri wawe, imirire n'ubushobozi bwawe mu myitozo.",
+      "keywords": "fitness Rwanda, BMI Rwanda, BMR, TDEE, imirire, imyitozo ngororamubiri, 1RM, RwandaFitness"
+    },
+    "navigation": {
+      "ariaLabel": "Uburyo bwo kugera ku bikoresho bya fitness",
+      "overview": "Ibikoresho byose",
+      "bmi": "BMI",
+      "bmr": "BMR",
+      "tdee": "TDEE",
+      "macros": "Intungamubiri",
+      "oneRepMax": "1RM"
+    },
+    "hero": {
+      "eyebrow": "Ibikoresho bya RwandaFitness",
+      "title": "Menya umubiri wawe.",
+      "highlight": "Kora imyitozo mu buryo bwiza.",
+      "description": "Koresha ibikoresho by'ubuntu bigufasha gusobanukirwa umubiri wawe, ingufu ukenera, imirire n'ubushobozi bwawe mu myitozo.",
+      "features": {
+        "free": "Ubuntu 100%",
+        "noAccount": "Nta konti ikenewe",
+        "instantResults": "Ibisubizo ako kanya"
+      },
+      "actions": {
+        "exploreTools": "Reba ibikoresho"
+      },
+      "overview": {
+        "title": "Ibikoresho byawe bya fitness",
+        "description": "Ibikoresho by'ingenzi ahantu hamwe",
+        "availableTools": "Ibikoresho bihari",
+        "bodyMetrics": "Ibipimo by'umubiri",
+        "energyNutrition": "Ingufu n'imirire",
+        "macros": "Intungamubiri",
+        "strengthPerformance": "Imbaraga n'ubushobozi mu myitozo",
+        "privacy": "Imibare ukora iguma muri mushakisha yawe."
+      }
+    },
+    "list": {
+      "eyebrow": "Menya ibikoresho byacu",
+      "title": "Hitamo igikoresho cya fitness ukeneye",
+      "description": "Ibikoresho by'ubuntu kandi byoroshye gukoresha, bigufasha gusobanukirwa neza urugendo rwawe rwa fitness.",
+      "status": {
+        "free": "Ubuntu",
+        "comingSoon": "Biraza vuba"
+      },
+      "actions": {
+        "useCalculator": "Koresha igikoresho",
+        "openTool": "Fungura {tool}"
+      },
+      "tools": {
+        "bmi": {
+          "category": "Ibipimo by'umubiri",
+          "title": "Kubara BMI",
+          "description": "Bara BMI yawe ukoresheje ibiro n'uburebure bwawe, umenye icyiciro ibipimo byawe birimo.",
+          "feature1": "Ibipimo bya Metric na Imperial",
+          "feature2": "Ibyiciro bya BMI",
+          "feature3": "Urugero rw'ibiro rushingiye kuri BMI"
+        },
+        "bmr": {
+          "category": "Ingufu",
+          "title": "Kubara BMR",
+          "description": "Menya ingufu umubiri wawe ukoresha igihe uruhutse kugira ngo ukomeze imikorere yawo y'ibanze.",
+          "feature1": "Uburyo bwa Mifflin-St Jeor",
+          "feature2": "Ingufu umubiri ukoresha uruhutse",
+          "feature3": "Kalori ku munsi"
+        },
+        "tdee": {
+          "category": "Ingufu n'imyitozo",
+          "title": "Kubara TDEE",
+          "description": "Gereranya ingufu umubiri wawe ukoresha ku munsi hashingiwe ku bipimo byawo n'ibikorwa ukora.",
+          "feature1": "Inzego eshanu z'ibikorwa by'umubiri",
+          "feature2": "Kugereranya BMR",
+          "feature3": "Ingufu zikoreshwa ku munsi"
+        },
+        "macros": {
+          "category": "Imirire",
+          "title": "Kubara Macros",
+          "description": "Bara ingano ya poroteyine, karubohayidireti n'ibinure hashingiwe kuri kalori wahisemo.",
+          "feature1": "Guhitamo ijanisha ry'intungamubiri",
+          "feature2": "Garama na kalori ku munsi",
+          "feature3": "Imbonerahamwe y'intungamubiri"
+        },
+        "oneRepMax": {
+          "category": "Imbaraga n'ubushobozi",
+          "title": "Kubara One Rep Max (1RM)",
+          "description": "Gereranya uburemere ntarengwa ushobora guterura inshuro imwe, hashingiwe ku myitozo wakoze.",
+          "feature1": "Uburyo bwa Epley na Brzycki",
+          "feature2": "Kilogramu na pawundi",
+          "feature3": "Uburemere bushingiye ku ijanisha rya 1RM"
+        }
+      },
+      "disclaimer": {
+        "title": "Bigamije gutanga ubumenyi",
+        "description": "Ibi bikoresho bitanga imibare y'igereranya igamije kwigisha no gutanga amakuru. Ntibisimbura inama z'abahanga mu buvuzi, imirire cyangwa imyitozo."
+      }
+    },
+    "common": {
+      "eyebrow": "Ibikoresho bya RwandaFitness",
+      "actions": {
+        "calculate": "Bara",
+        "reset": "Tangira bushya",
+        "backToTools": "Subira ku bikoresho bya fitness"
+      },
+      "fields": {
+        "unitSystem": "Uburyo bwo gupima",
+        "weight": "Ibiro",
+        "height": "Uburebure",
+        "feet": "Feet",
+        "inches": "Inches",
+        "age": "Imyaka",
+        "sex": "Igitsina cy'umubiri"
+      },
+      "units": {
+        "metric": "Metric",
+        "imperial": "Imperial",
+        "kg": "kg",
+        "lb": "lb",
+        "cm": "cm",
+        "ft": "ft",
+        "in": "in",
+        "grams": "g",
+        "kcal": "kcal",
+        "years": "imyaka",
+        "kcalPerDay": "kcal/umunsi"
+      },
+      "sex": {
+        "male": "Gabo",
+        "female": "Gore"
+      },
+      "errors": {
+        "required": "Ugomba kuzuza aha.",
+        "invalidNumber": "Andika umubare wemewe.",
+        "outOfRange": "Andika umubare uri hagati ya {min} na {max}.",
+        "invalidValue": "Andika agaciro kemewe.",
+        "invalidFeet": "Andika umubare wuzuye wa feet wemewe.",
+        "invalidInches": "Andika umubare wa inches utangirira kuri 0 kandi uri munsi ya 12."
+      }
+    },
+    "bmi": {
+      "metadata": {
+        "title": "Kubara BMI ku Buntu | RwandaFitness",
+        "description": "Bara BMI yawe ukoresheje kilogramu na santimetero cyangwa pawundi na feet. Menya ibyiciro bya BMI n'urugero rw'ibiro.",
+        "keywords": "BMI Rwanda, kubara BMI, ibiro by'umubiri, uburebure, fitness Rwanda"
+      },
+      "title": "Kubara BMI",
+      "description": "Bara BMI yawe ukoresheje uburebure n'ibiro byawe, umenye ibyiciro rusange bya BMI.",
+      "calculator": {
+        "title": "Ibipimo by'umubiri wawe",
+        "description": "Andika uburebure n'ibiro byawe kugira ngo ubare BMI."
+      },
+      "results": {
+        "title": "Ibisubizo byawe",
+        "emptyTitle": "BMI yawe iragaragara hano",
+        "emptyDescription": "Uzuza ibipimo by'umubiri wawe, hanyuma ukande Bara kugira ngo ubone ibisubizo.",
+        "bmiLabel": "BMI yawe",
+        "referenceWeight": "Urugero rw'ibiro rushingiye kuri BMI",
+        "referenceDescription": "Uru rugero rushingiye kuri BMI iri hagati ya 18.5 na 24.9 ku burebure bwawe. Ntabwo ari inama y'ibiro ugomba kugira ku giti cyawe."
+      },
+      "categories": {
+        "underweight": "Ibiro biri munsi y'urugero rusange",
+        "normal": "Ibiro biri mu rugero rusange",
+        "overweight": "Ibiro birenze urugero",
+        "obesity_class_1": "Umubyibuho ukabije — Icyiciro cya 1",
+        "obesity_class_2": "Umubyibuho ukabije — Icyiciro cya 2",
+        "obesity_class_3": "Umubyibuho ukabije — Icyiciro cya 3"
+      },
+      "disclaimer": {
+        "title": "Menya aho BMI igarukira",
+        "description": "BMI ni igipimo rusange gikoreshwa mu gusuzuma abantu bakuru. Ntigipima ibinure byo mu mubiri mu buryo butaziguye kandi ntigitanga isuzuma ry'ubuvuzi.",
+        "limitations": "BMI ishobora kudatanga amakuru ahagije ku bantu bafite imikaya myinshi, abakinnyi, abatwite n'abana. Baza inzobere mu buvuzi kugira ngo usuzumwe ku giti cyawe."
+      },
+      "information": {
+        "title": "BMI ni iki?",
+        "description": "Body Mass Index (BMI) ni igipimo kigereranya ibiro by'umubiri n'uburebure. Gikunze gukoreshwa nk'igipimo rusange mu gusuzuma abantu bakuru.",
+        "formulaTitle": "Uburyo bwo kubara BMI",
+        "category": "Icyiciro",
+        "range": "Urugero rwa BMI"
+      }
+    },
+    "bmr": {
+      "metadata": {
+        "title": "Kubara BMR ku Buntu | RwandaFitness",
+        "description": "Gereranya ingufu umubiri wawe ukoresha igihe uruhutse ukoresheje uburyo bwa Mifflin-St Jeor.",
+        "keywords": "BMR Rwanda, kubara BMR, kalori, ingufu z'umubiri, Mifflin St Jeor"
+      },
+      "title": "Kubara BMR",
+      "description": "Gereranya ingufu umubiri wawe ukoresha igihe uruhutse kugira ngo ukomeze ibikorwa by'ibanze nko guhumeka, gutembera kw'amaraso no kugenzura ubushyuhe bw'umubiri.",
+      "calculator": {
+        "title": "Amakuru y'umubiri wawe",
+        "description": "Andika imyaka, igitsina, uburebure n'ibiro byawe kugira ngo ugereranye BMR."
+      },
+      "results": {
+        "title": "Ibisubizo byawe",
+        "emptyTitle": "BMR yawe iragaragara hano",
+        "emptyDescription": "Uzuza amakuru y'umubiri wawe, hanyuma ukande Bara kugira ngo ubone igereranya ry'ingufu ukoresha uruhutse.",
+        "bmrLabel": "BMR yawe yagereranyijwe",
+        "formulaLabel": "Uburyo bwo kubara",
+        "meaningTitle": "Iki gisubizo gisobanura iki?",
+        "meaningDescription": "Iki gisubizo kigereranya ingufu umubiri wawe ukoresha igihe uruhutse. Ingufu ukoresha ku munsi wose akenshi ziba nyinshi kurushaho kubera ibikorwa n'imyitozo ukora."
+      },
+      "disclaimer": {
+        "title": "Amakuru y'ingenzi",
+        "description": "Iki gikoresho gikoresha imibare y'igereranya kugira ngo kigereranye ingufu abantu bakuru bakoresha igihe baruhutse. Ingufu buri muntu akenera zishobora gutandukana.",
+        "limitations": "BMR yagereranyijwe ntabwo ari ingano ya kalori ugomba gufata ku munsi cyangwa gahunda y'imirire yagenewe wowe."
+      },
+      "information": {
+        "title": "BMR ni iki?",
+        "description": "Basal Metabolic Rate (BMR) ni ingufu umubiri ukenera kugira ngo ukomeze imikorere yawo y'ibanze igihe uruhutse. Iki gikoresho gikoresha uburyo bwa Mifflin-St Jeor mu kugereranya izo ngufu.",
+        "maleFormula": "Uburyo bwo kubara ku bagabo",
+        "femaleFormula": "Uburyo bwo kubara ku bagore",
+        "weightVariable": "Ibiro by'umubiri muri kilogramu",
+        "heightVariable": "Uburebure muri santimetero",
+        "ageVariable": "Imyaka y'amavuko",
+        "bmrVsTdeeTitle": "Itandukaniro hagati ya BMR na TDEE",
+        "bmrVsTdeeDescription": "BMR igereranya ingufu umubiri ukoresha uruhutse, naho TDEE ikagereranya ingufu zose ukoresha ku munsi, harimo n'izikoreshwa mu bikorwa by'umubiri."
+      }
+    },
+    "tdee": {
+      "metadata": {
+        "title": "Kubara TDEE ku Buntu | RwandaFitness",
+        "description": "Gereranya ingufu zose umubiri wawe ukoresha ku munsi hashingiwe ku myaka, uburebure, ibiro n'ibikorwa ukora.",
+        "keywords": "TDEE Rwanda, kubara kalori, ingufu ku munsi, imyitozo, fitness Rwanda"
+      },
+      "title": "Kubara TDEE",
+      "description": "Gereranya ingufu umubiri wawe ukoresha mu gihe cy'umunsi hashingiwe ku bipimo by'umubiri n'urwego rw'ibikorwa ukora.",
+      "calculator": {
+        "title": "Amakuru y'umubiri n'ibikorwa byawe",
+        "description": "Andika ibipimo by'umubiri wawe, uhitemo urwego rw'ibikorwa ruhuye n'ubuzima bwawe bwa buri munsi."
+      },
+      "fields": {
+        "activityLevel": "Urwego rw'ibikorwa by'umubiri",
+        "activityHelp": "Hitamo urwego ruhuye n'ibikorwa byawe bya buri munsi, harimo akazi, kugenda n'imyitozo."
+      },
+      "activity": {
+        "sedentary": {
+          "label": "Ibikorwa bike cyane",
+          "description": "Kumara igihe kinini wicaye, gukora imyitozo mike cyangwa kutayikora."
+        },
+        "lightly_active": {
+          "label": "Ibikorwa byoroheje",
+          "description": "Ibikorwa byoroheje cyangwa imyitozo iminsi 1 kugeza kuri 3 mu cyumweru."
+        },
+        "moderately_active": {
+          "label": "Ibikorwa biciriritse",
+          "description": "Ibikorwa cyangwa imyitozo biciriritse iminsi 3 kugeza kuri 5 mu cyumweru."
+        },
+        "very_active": {
+          "label": "Ibikorwa byinshi",
+          "description": "Gukora kenshi imyitozo ikomeye cyangwa ibikorwa byinshi by'umubiri buri munsi."
+        },
+        "extra_active": {
+          "label": "Ibikorwa byinshi cyane",
+          "description": "Akazi gasaba imbaraga nyinshi, imyitozo ikomeye cyane cyangwa ibikorwa byinshi cyane bya buri munsi."
+        }
+      },
+      "results": {
+        "title": "Ibisubizo byawe",
+        "emptyTitle": "TDEE yawe iragaragara hano",
+        "emptyDescription": "Uzuza amakuru yawe, hanyuma ukande Bara kugira ngo ubone igereranya ry'ingufu ukoresha ku munsi.",
+        "tdeeLabel": "Ingufu zose ukoresha ku munsi zagereranyijwe",
+        "tdeeDescription": "Igereranya ry'ingufu umubiri wawe ukoresha mu munsi usanzwe.",
+        "bmrLabel": "BMR yagereranyijwe",
+        "additionalEnergy": "Izindi ngufu zagereranyijwe",
+        "breakdownTitle": "Uko ingufu zikoreshwa ku munsi zigabanyije",
+        "breakdownDescription": "Igereranya hagati y'ingufu ukoresha uruhutse n'izindi ngufu ukoresha mu gihe cy'umunsi.",
+        "activityLabel": "Urwego rw'ibikorwa wahisemo",
+        "multiplierLabel": "Umubare BMR ikubishwa",
+        "meaningTitle": "Iki gisubizo gisobanura iki?",
+        "meaningDescription": "TDEE itanga igereranya ry'ingufu ukoresha ku munsi. Ingufu ukenera koko zishobora guhinduka bitewe n'ibikorwa ukora, ubuzima, imikorere y'umubiri n'ibindi bikuranga."
+      },
+      "disclaimer": {
+        "title": "Amakuru y'ingenzi",
+        "description": "TDEE ni igereranya rishingiye ku mibare y'ingufu umubiri ukoresha uruhutse no ku rugero rw'ibikorwa ukora.",
+        "limitations": "Iki gisubizo ntabwo ari amabwiriza y'ingano ya kalori ugomba gufata. Baza inzobere mu buvuzi cyangwa imirire mbere yo guhindura cyane imirire yawe."
+      },
+      "information": {
+        "title": "TDEE ni iki?",
+        "description": "Total Daily Energy Expenditure (TDEE) ni ingufu zose umubiri ukoresha mu gihe cy'umunsi, harimo ingufu ukoresha uruhutse, mu bikorwa by'umubiri no mu igogora ry'ibiribwa.",
+        "formulaTitle": "Uburyo bwo kugereranya TDEE",
+        "formula": "TDEE = BMR × Umubare ujyanye n'urwego rw'ibikorwa",
+        "formulaDescription": "Iki gikoresho kigereranya BMR hakoreshejwe uburyo bwa Mifflin-St Jeor, hanyuma kikayikuba n'umubare ujyanye n'urwego rw'ibikorwa wahisemo.",
+        "activityTitle": "Imibare ijyanye n'inzego z'ibikorwa",
+        "activityLevel": "Urwego rw'ibikorwa",
+        "activityDescription": "Ibisobanuro",
+        "multiplier": "Umubare BMR ikubishwa",
+        "bmrVsTdeeTitle": "Gusobanukirwa BMR na TDEE",
+        "bmrVsTdeeDescription": "BMR igereranya ingufu umubiri ukoresha uruhutse. TDEE itanga igereranya ryagutse ry'ingufu zose umubiri ukoresha mu munsi usanzwe."
+      }
+    },
+    "macros": {
+      "metadata": {
+        "title": "Kubara Macros ku Buntu | RwandaFitness",
+        "description": "Bara ingano ya poroteyine, karubohayidireti n'ibinure muri garama na kalori hashingiwe ku ngano ya kalori wahisemo.",
+        "keywords": "macros Rwanda, imirire, poroteyine, karubohayidireti, ibinure, kalori, fitness Rwanda"
+      },
+      "title": "Kubara Macros",
+      "description": "Menya uko kalori wahisemo ku munsi zagabanywa hagati ya poroteyine, karubohayidireti n'ibinure.",
+      "calculator": {
+        "title": "Kalori n'igabanywa ry'intungamubiri",
+        "description": "Andika ingano ya kalori ku munsi, uhitemo ijanisha rigenewe buri bwoko bw'intungamubiri."
+      },
+      "fields": {
+        "dailyCalories": "Kalori ku munsi",
+        "dailyCaloriesHelp": "Andika ingano ya kalori ushaka gukoresha muri iyi mibare.",
+        "distribution": "Igabanywa ry'intungamubiri",
+        "distributionHelp": "Hindura ijanisha rya poroteyine, karubohayidireti n'ibinure. Igiteranyo cyabyo kigomba kuba 100%.",
+        "totalDistribution": "Igiteranyo cy'amajanisha",
+        "distributionValid": "Igiteranyo cy'amajanisha ni 100%.",
+        "distributionInvalid": "Igiteranyo cy'amajanisha kigomba kuba 100%.",
+        "defaultDistributionNote": "Igabanywa ryatanzwe mbere ni urugero rwo gukora imibare, ntabwo ari inama y'imirire yagenewe wowe."
+      },
+      "actions": {
+        "restoreDistribution": "Subizaho igabanywa ryatanzwe mbere"
+      },
+      "nutrients": {
+        "protein": {
+          "label": "Poroteyine",
+          "description": "Zitanga aside amine zifasha mu mikurire, kubungabunga no gusana uturemangingo tw'umubiri."
+        },
+        "carbohydrates": {
+          "label": "Karubohayidireti",
+          "description": "Zitanga ingufu zo gukora ibikorwa bya buri munsi n'imyitozo ngororamubiri."
+        },
+        "fat": {
+          "label": "Ibinure",
+          "description": "Bitanga ingufu, bigafasha imikorere y'ibanze y'umubiri no kwinjiza vitamini zimwe na zimwe."
+        }
+      },
+      "results": {
+        "title": "Ibisubizo byawe",
+        "emptyTitle": "Igabanywa ry'intungamubiri riragaragara hano",
+        "emptyDescription": "Andika ingano ya kalori n'amajanisha y'intungamubiri, hanyuma ukande Bara.",
+        "chartLabel": "Igabanywa rya kalori mu ntungamubiri",
+        "gramsLabel": "Garama",
+        "caloriesLabel": "Kalori",
+        "meaningTitle": "Gusobanukirwa ibisubizo byawe",
+        "meaningDescription": "Iyi mibare yerekana uko kalori wahisemo zigabanywa muri garama za poroteyine, karubohayidireti n'ibinure."
+      },
+      "errors": {
+        "invalidDistribution": "Igiteranyo cy'amajanisha y'intungamubiri kigomba kuba 100%."
+      },
+      "disclaimer": {
+        "title": "Amakuru y'ingenzi ku mirire",
+        "description": "Iki gikoresho gihindura ingano ya kalori n'amajanisha wahisemo bikavamo ingano y'intungamubiri yagereranyijwe.",
+        "limitations": "Ntikigaragaza intungamubiri umubiri wawe ukeneye ku giti cyawe kandi ntigitanga gahunda y'imirire yagenewe wowe. Baza inzobere mu mirire kugira ngo ubone inama zikubereye."
+      },
+      "information": {
+        "title": "Macronutrients ni iki?",
+        "description": "Macronutrients ni intungamubiri zitanga ingufu kandi zigafasha imikorere y'ibanze y'umubiri. Intungamubiri eshatu z'ingenzi zitanga ingufu ni poroteyine, karubohayidireti n'ibinure.",
+        "formulaTitle": "Uburyo bwo kubara ingano y'intungamubiri",
+        "formula": "Garama = (Kalori ku munsi × Ijanisha / 100) / Kalori muri garama imwe",
+        "formulaDescription": "Poroteyine na karubohayidireti bitanga hafi kalori 4 muri garama imwe, naho ibinure bigatanga hafi kalori 9 muri garama imwe.",
+        "tdeeTitle": "TDEE ihuriye he na Macros?",
+        "tdeeDescription": "Igikoresho cya TDEE kigereranya ingufu ukoresha ku munsi. Igikoresho cya Macros kigabanya ingano ya kalori wahisemo hagati ya poroteyine, karubohayidireti n'ibinure."
+      }
+    },
+    "oneRepMax": {
+      "metadata": {
+        "title": "Kubara One Rep Max (1RM) ku Buntu | RwandaFitness",
+        "description": "Gereranya uburemere ntarengwa ushobora guterura inshuro imwe ukoresheje uburyo bwa Epley cyangwa Brzycki.",
+        "keywords": "1RM Rwanda, One Rep Max, guterura ibyuma, Epley, Brzycki, imbaraga, fitness Rwanda"
+      },
+      "title": "Kubara One Rep Max (1RM)",
+      "description": "Gereranya uburemere ntarengwa ushobora guterura inshuro imwe, hashingiwe ku buremere wateruye n'inshuro wabuteruye.",
+      "calculator": {
+        "title": "Ubushobozi bwawe mu guterura",
+        "description": "Andika uburemere wateruye, inshuro wabuteruye n'uburyo bwo kubara wahisemo."
+      },
+      "fields": {
+        "weight": "Uburemere wateruye",
+        "weightHelp": "Andika uburemere bwose wateruye muri uwo mwitozo.",
+        "repetitions": "Inshuro wateruye",
+        "repetitionsHelp": "Andika inshuro kuva kuri 1 kugeza ku 10 wateruye ukoresheje uburyo bwiza kandi bugenzuwe.",
+        "quickRepetitions": "Guhitamo vuba inshuro wateruye",
+        "formula": "Uburyo bwo kubara"
+      },
+      "formulas": {
+        "epley": {
+          "label": "Epley",
+          "description": "Uburyo bukunze gukoreshwa mu kugereranya uburemere ntarengwa umuntu ashobora guterura, hashingiwe ku buremere n'inshuro yabuteruye."
+        },
+        "brzycki": {
+          "label": "Brzycki",
+          "description": "Ubundi buryo bwo kugereranya uburemere ntarengwa, bukoresha imibare itandukanye ishingiye ku buremere n'inshuro umuntu yabuteruye."
+        }
+      },
+      "results": {
+        "title": "Ibisubizo byawe",
+        "emptyTitle": "1RM yawe yagereranyijwe iragaragara hano",
+        "emptyDescription": "Andika amakuru y'imyitozo wakoze, hanyuma ukande Bara kugira ngo ubone 1RM yawe yagereranyijwe.",
+        "oneRepMaxLabel": "One Rep Max yawe yagereranyijwe",
+        "oneRepMaxDescription": "Igereranya ry'uburemere ntarengwa ushobora guterura inshuro imwe mu mwitozo umwe.",
+        "formulaLabel": "Uburyo bwakoreshejwe",
+        "trainingLoadsTitle": "Uburemere bushingiye ku ijanisha rya 1RM",
+        "trainingLoadsDescription": "Imibare y'igereranya ishingiye ku majanisha ya 1RM yawe. Ntabwo ari uburemere utegetswe gukoresha mu myitozo.",
+        "percentage": "Ijanisha rya 1RM",
+        "estimatedLoad": "Uburemere bwagereranyijwe",
+        "safetyTitle": "Kora imyitozo mu buryo butekanye",
+        "safetyDescription": "Ntugerageze guterura uburemere ntarengwa ushingiye kuri iri gereranya gusa. Koresha uburyo bwiza bwo guterura, ibikoresho by'umutekano kandi ushake ubufasha bw'umuntu ubifitiye ubumenyi."
+      },
+      "disclaimer": {
+        "title": "Kugereranya imbaraga n'umutekano",
+        "description": "1RM ibazwe ni igereranya, ntabwo ari icyemezo cy'uburemere ushobora guterura koko. Ubushobozi bwawe buterwa n'umwitozo, uburyo uterura, umunaniro n'imbaraga zawe.",
+        "limitations": "Amajanisha abazwe agamije gutanga ubumenyi. Ntagomba gufatwa nka gahunda y'imyitozo yagenewe wowe ku giti cyawe."
+      },
+      "information": {
+        "title": "One Rep Max ni iki?",
+        "description": "One Rep Max (1RM) ni uburemere ntarengwa umuntu ashobora guterura inshuro imwe mu mwitozo runaka no mu buryo bwagenwe. Uburyo bwo kubara bugereranya ubwo buremere hashingiwe ku myitozo umuntu yakoze mbere.",
+        "weightVariable": "Uburemere wateruye muri kilogramu cyangwa pawundi",
+        "repetitionsVariable": "Umubare w'inshuro wateruye",
+        "singleRepNote": "Iyo wanditse inshuro imwe, iki gikoresho gitanga uburemere wateruye mu buryo bwombi bwo kubara.",
+        "usageTitle": "Gukoresha 1RM yawe yagereranyijwe",
+        "usageDescription": "1RM yagereranyijwe ishobora kugufasha gusobanukirwa uburemere ugereranyije n'imbaraga zawe no kugereranya iterambere ryawe mu bihe bitandukanye ariko bisa. Ntigomba kuba yo yonyine ushingiraho mu guhitamo uburemere bw'imyitozo cyangwa kugerageza guterura uburemere ntarengwa."
+      }
+    }
+  } 
 
 }

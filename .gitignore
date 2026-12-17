@@ -15,6 +15,9 @@ downloads/
 eggs/
 .eggs/
 lib/
+# Next.js application libraries
+!rwandafitness-frontend/lib/
+!rwandafitness-frontend/lib/**
 lib64/
 parts/
 sdist/
@@ -125,3 +128,4 @@ next-env.d.ts
 
 # Temporary Swagger validation report
 swagger_report.txt
+swagger-report.txt

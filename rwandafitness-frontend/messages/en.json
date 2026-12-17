@@ -29,7 +29,9 @@
       "kinyarwanda": "Kinyarwanda"
     },
     "videos": "Videos",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "contests": "Contests",
+    "fitnessTools": "Fitness Tools"
   },
   "HomePage": {
     "hero": {
@@ -831,12 +833,26 @@
     "markingAll": "Updating...",
     "unread": "Unread",
     "open": "Open",
+    "opening": "Opening...",
     "messages": {
-      "loadFailed": "Unable to load your notifications."
+      "loadFailed": "Unable to load your notifications.",
+      "markReadFailed": "Unable to mark this notification as read. Please try again.",
+      "markAllReadFailed": "Unable to mark all notifications as read. Please try again.",
+      "forbidden": "You do not have permission to perform this action.",
+      "invalidLink": "This notification contains an invalid link."
+    },
+    "types": {
+      "contest_participation": "Contest participation",
+      "contest_closed": "Contest closed",
+      "contest_canceled": "Contest canceled",
+      "contest_winner": "Contest winner",
+      "contest_winner_disqualified": "Winner status updated",
+      "contest_results": "Contest results",
+      "contest_prize_delivered": "Prize delivered"
     },
     "empty": {
       "title": "No notifications yet",
-      "description": "Updates about coaching requests and your RwandaFitness activity will appear here.",
+      "description": "Updates about coaching requests, contests and your RwandaFitness activity will appear here.",
       "dashboard": "Go to Dashboard"
     }
   },
@@ -1094,7 +1110,80 @@
       "submittedAt": "Participated on {date}",
       "viewContest": "View contest",
       "viewResults": "View my results",
-      "resultsPending": "Results not yet available"
+      "resultsPending": "Results not yet available",
+      "metadata": {
+        "title": "My Participations | RwandaFitness",
+        "description": "View your personal contest history, results and prizes."
+      },
+      "summary": {
+        "total": "{count, plural, one {# participation} other {# participations}}",
+        "showing": "Showing {from}–{to} of {total} participations"
+      },
+      "states": {
+        "checkingAuthentication": "Checking your session...",
+        "authenticationRequired": "Login required",
+        "redirectingToLogin": "Please log in to view your participation history. You will be redirected to the login page.",
+        "refreshing": "Refreshing your participations...",
+        "loading": "Loading your participations..."
+      },
+      "contestStatuses": {
+        "draft": "Draft",
+        "published": "Published",
+        "closed": "Closed",
+        "completed": "Completed",
+        "canceled": "Canceled"
+      },
+      "statuses": {
+        "confirmed": "Participation confirmed",
+        "contest_canceled": "Contest canceled",
+        "awaiting_results": "Awaiting results",
+        "not_eligible": "Not qualified for the draw",
+        "awaiting_draw": "Awaiting prize draw",
+        "awaiting_final_results": "Awaiting final results",
+        "winner": "Winner",
+        "not_selected": "Not selected",
+        "prize_delivered": "Prize delivered"
+      },
+      "eligibility": {
+        "pending": "Eligibility pending",
+        "eligible": "Qualified for the prize draw",
+        "not_eligible": "Not qualified for the prize draw",
+        "unavailable": "Eligibility unavailable"
+      },
+      "card": {
+        "reference": "Participation #{id}",
+        "submittedAt": "Submitted on {date}",
+        "endsAt": "Ends on {date}",
+        "score": "Your score",
+        "percentage": "Score percentage",
+        "resultsFinalized": "Results finalized",
+        "yourPrize": "Your prize",
+        "sponsoredBy": "Sponsored by",
+        "prizeDeliveredAt": "Prize delivered on {date}",
+        "awaitingPrizeDelivery": "Awaiting prize delivery",
+        "canceledNotice": "This contest has been canceled. Your participation remains in your history."
+      },
+      "actions": {
+        "viewResults": "View my results",
+        "viewContest": "View contest",
+        "login": "Log in",
+        "browseContests": "Explore contests"
+      },
+      "errors": {
+        "forbidden": "You do not have permission to view this participation history.",
+        "invalidResponse": "The server returned an invalid participation response. Please try again.",
+        "loadFailed": "Unable to load your participations. Please try again.",
+        "title": "Unable to load participations"
+      },
+      "empty": {
+        "title": "No participations yet",
+        "description": "Explore our contests and start your first participation."
+      },
+      "pagination": {
+        "label": "Participation history pagination",
+        "pageOf": "Page {page} of {total}",
+        "goToPage": "Go to page {page}"
+      }
     },
     "results": {
       "title": "My contest results",
@@ -1134,6 +1223,181 @@
       "finalized": "Official final results",
       "provisional": "Winner announcements are in progress."
     },
+    "officialWinners": {
+      "metadata": {
+        "title": "Official Contest Winners | RwandaFitness",
+        "description": "Discover the official winners of RwandaFitness contests, their prizes and the sponsors supporting our fitness community."
+      },
+      "title": "Official winners",
+      "description": "Celebrate our contest winners, discover their prizes and meet the sponsors supporting the RwandaFitness community.",
+      "winnerBadge": "Official winner",
+      "winnerLabel": "Winner",
+      "prizeWon": "Prize won",
+      "sponsoredBy": "Sponsored by {name}",
+      "delivered": "Prize delivered",
+      "pendingDelivery": "Delivery pending",
+      "publishedOn": "Published on {date}",
+      "resultsFinalized": "Results finalized",
+      "summary": {
+        "winnerCount": "{count, plural, one {# official winner} other {# official winners}}",
+        "total": "{count, plural, one {# contest with official winners} other {# contests with official winners}}",
+        "showing": "Showing {from}–{to} of {total} contests"
+      },
+      "actions": {
+        "viewContest": "View contest",
+        "browseContests": "Explore contests"
+      },
+      "states": {
+        "loading": "Loading official winners...",
+        "refreshing": "Refreshing official winners..."
+      },
+      "errors": {
+        "title": "Unable to load official winners",
+        "invalidResponse": "The server returned an invalid winners response. Please try again.",
+        "loadFailed": "Unable to load official winners. Please try again."
+      },
+      "empty": {
+        "title": "No official winners yet",
+        "description": "Official winners will appear here once they are published. Explore our contests for your chance to win."
+      },
+      "pagination": {
+        "label": "Official winners pagination",
+        "pageOf": "Page {page} of {total}",
+        "goToPage": "Go to page {page}"
+      }
+    }, 
+    "howItWorks": {
+      "metadata": {
+        "title": "How Fitness Contests Work | RwandaFitness",
+        "description": "Learn how to participate in free RwandaFitness contests, qualify for winner selection and win prizes from our partners."
+      },
+      "hero": {
+        "badge": "RwandaFitness Contests",
+        "title": "How it works",
+        "description": "Challenge yourself, improve your fitness knowledge and get a chance to win exciting prizes from our partners. Participation is completely free.",
+        "slogan": "Play • Learn • Win"
+      },
+      "actions": {
+        "exploreContests": "Explore contests",
+        "viewWinners": "Official winners"
+      },
+      "steps": {
+        "title": "Six simple steps",
+        "description": "Everything you need to know to participate in RwandaFitness contests.",
+        "items": {
+          "explore": {
+            "title": "Explore contests",
+            "description": "Discover available contests, check their dates and explore the prizes offered by our partners."
+          },
+          "rules": {
+            "title": "Read the official rules",
+            "description": "Review the participation conditions, eligibility requirements, minimum qualifying score and winner selection process."
+          },
+          "quiz": {
+            "title": "Take the fitness quiz",
+            "description": "Answer educational questions about fitness, physical activity and healthy lifestyles. You can start without creating an account."
+          },
+          "submit": {
+            "title": "Submit your participation",
+            "description": "Review your answers, sign in or create a free RwandaFitness account, accept the official rules and submit your participation."
+          },
+          "qualify": {
+            "title": "Meet the qualification requirements",
+            "description": "Achieve the minimum qualifying score and meet all eligibility requirements to be considered for winner selection."
+          },
+          "winners": {
+            "title": "Discover the official winners",
+            "description": "Check your personal results and visit the official winners page after the winners have been announced."
+          }
+        }
+      },
+      "principles": {
+        "title": "Our contest principles",
+        "description": "RwandaFitness contests are designed to promote fitness education and community engagement.",
+        "items": {
+          "freeParticipation": {
+            "title": "Free participation",
+            "description": "There is no participation fee, deposit or financial stake."
+          },
+          "noPurchase": {
+            "title": "No purchase required",
+            "description": "You do not need to purchase any product, subscription or service to participate."
+          },
+          "educational": {
+            "title": "Fitness education",
+            "description": "Our contests encourage learning about fitness, physical activity and healthy lifestyles."
+          },
+          "fairSelection": {
+            "title": "Transparent winner selection",
+            "description": "Winners are selected according to the eligibility requirements and selection method described in the official contest rules."
+          },
+          "officialResults": {
+            "title": "Official results",
+            "description": "Participants can access their personal results, and officially published winners are displayed on RwandaFitness."
+          },
+          "sponsoredPrizes": {
+            "title": "Sponsored prizes",
+            "description": "Prizes may include gym memberships, coaching sessions, fitness accessories and other rewards provided by our partners."
+          }
+        }
+      },
+      "selection": {
+        "title": "How winners are selected",
+        "description": "After a contest closes, participants who achieve the minimum qualifying score and meet all other eligibility requirements are considered for winner selection. Winners are randomly selected from qualified participants according to the official contest rules.",
+        "importantTitle": "Qualification does not guarantee a prize",
+        "importantDescription": "Achieving the minimum qualifying score makes you eligible for winner selection, provided you meet all other requirements. It does not guarantee that you will win a prize. The number of winners depends on the available prizes and the official contest rules."
+      },
+      "faq": {
+        "title": "Frequently asked questions",
+        "description": "Find answers to common questions about RwandaFitness contests.",
+        "items": {
+          "free": {
+            "question": "Is participation completely free?",
+            "answer": "Yes. RwandaFitness contests are free to enter. No purchase, payment, deposit or financial stake is required."
+          },
+          "account": {
+            "question": "Do I need a RwandaFitness account?",
+            "answer": "You can start answering quiz questions without an account. However, you must sign in or create a free account before submitting your participation."
+          },
+          "eligibility": {
+            "question": "Who can participate?",
+            "answer": "Eligibility requirements may vary depending on the contest. Read the official rules of each contest before participating."
+          },
+          "multipleEntries": {
+            "question": "Can I participate more than once?",
+            "answer": "No. Each participant may submit only one entry per contest. You can participate in other available contests if you meet their eligibility requirements."
+          },
+          "selection": {
+            "question": "How are winners selected?",
+            "answer": "Winners are randomly selected from participants who achieve the minimum qualifying score and meet all other eligibility requirements, according to the official contest rules."
+          },
+          "results": {
+            "question": "When will I receive my results?",
+            "answer": "Your score and qualification status become available after the contest closes. You can check your results in My participations. Official winners are published after the winner selection process and verification."
+          },
+          "prizes": {
+            "question": "What prizes can I win?",
+            "answer": "Prizes vary by contest and may include gym memberships, personal training sessions, fitness equipment and other rewards offered by our sponsors and partners. Available prizes are listed on each contest page."
+          },
+          "delivery": {
+            "question": "How will I receive my prize?",
+            "answer": "Official winners will receive instructions regarding prize collection or delivery. The delivery process depends on the prize, the sponsoring partner and the official contest rules."
+          },
+          "cancellation": {
+            "question": "What happens if a contest is canceled?",
+            "answer": "If a contest is canceled, its status will be updated on RwandaFitness. Any submitted participation will remain visible in your participation history. The applicable official contest rules will determine how the cancellation is handled."
+          }
+        }
+      },
+      "notice": {
+        "title": "Always read the official contest rules",
+        "description": "This page provides general information about RwandaFitness contests. Each contest has its own official rules, eligibility requirements, dates, prizes and winner selection conditions. Always review the applicable rules before participating."
+      },
+      "cta": {
+        "title": "Ready for your next challenge?",
+        "description": "Put your fitness knowledge to the test, discover our partners and get a chance to win exciting prizes. Participation is free."
+      }
+    },       
     "actions": {
       "participate": "Participate now",
       "login": "Log in",
@@ -1182,6 +1446,425 @@
       "submitFailed": "Unable to submit your participation.",
       "shareFailed": "Unable to share this contest."
     }
-  }
+  },
+
+  "FitnessTools": {
+    "metadata": {
+      "title": "Free Fitness Calculators | RwandaFitness",
+      "description": "Explore free BMI, BMR, TDEE, macro and one rep max calculators. Understand your body, nutrition and fitness performance.",
+      "keywords": "fitness calculators Rwanda, BMI calculator, BMR calculator, TDEE calculator, macro calculator, one rep max calculator, RwandaFitness"
+    },
+    "navigation": {
+      "ariaLabel": "Fitness tools navigation",
+      "overview": "All Tools",
+      "bmi": "BMI",
+      "bmr": "BMR",
+      "tdee": "TDEE",
+      "macros": "Macros",
+      "oneRepMax": "1RM"
+    },
+    "hero": {
+      "eyebrow": "RwandaFitness Tools",
+      "title": "Know your body.",
+      "highlight": "Train smarter.",
+      "description": "Explore free fitness calculators to better understand your body, energy needs, nutrition and strength performance.",
+      "features": {
+        "free": "100% free",
+        "noAccount": "No account required",
+        "instantResults": "Instant results"
+      },
+      "actions": {
+        "exploreTools": "Explore fitness tools"
+      },
+      "overview": {
+        "title": "Your fitness toolkit",
+        "description": "Essential calculators in one place",
+        "availableTools": "Available calculators",
+        "bodyMetrics": "Body metrics",
+        "energyNutrition": "Energy & nutrition",
+        "macros": "Macros",
+        "strengthPerformance": "Strength & performance",
+        "privacy": "Your calculations stay in your browser."
+      }
+    },
+    "list": {
+      "eyebrow": "Explore our calculators",
+      "title": "Find the right fitness tool",
+      "description": "Free and easy-to-use calculators to help you better understand your fitness journey.",
+      "status": {
+        "free": "Free",
+        "comingSoon": "Coming soon"
+      },
+      "actions": {
+        "useCalculator": "Use calculator",
+        "openTool": "Open {tool}"
+      },
+      "tools": {
+        "bmi": {
+          "category": "Body metrics",
+          "title": "BMI Calculator",
+          "description": "Calculate your body mass index and understand its reference categories based on your height and weight.",
+          "feature1": "Metric and imperial units",
+          "feature2": "BMI classification",
+          "feature3": "BMI-based reference weight range"
+        },
+        "bmr": {
+          "category": "Energy",
+          "title": "BMR Calculator",
+          "description": "Estimate the amount of energy your body uses at rest to support its essential functions.",
+          "feature1": "Mifflin-St Jeor formula",
+          "feature2": "Resting energy estimate",
+          "feature3": "Calories per day"
+        },
+        "tdee": {
+          "category": "Energy & activity",
+          "title": "TDEE Calculator",
+          "description": "Estimate your total daily energy expenditure based on your body measurements and activity level.",
+          "feature1": "Five activity levels",
+          "feature2": "BMR estimation",
+          "feature3": "Daily energy expenditure"
+        },
+        "macros": {
+          "category": "Nutrition",
+          "title": "Macro Calculator",
+          "description": "Calculate the amount of protein, carbohydrates and fat corresponding to your selected calorie intake.",
+          "feature1": "Custom macro percentages",
+          "feature2": "Daily grams and calories",
+          "feature3": "Visual nutrient distribution"
+        },
+        "oneRepMax": {
+          "category": "Strength & performance",
+          "title": "One Rep Max Calculator",
+          "description": "Estimate your maximum lifting capacity for a single repetition using your previous lifting performance.",
+          "feature1": "Epley and Brzycki formulas",
+          "feature2": "Kilograms and pounds",
+          "feature3": "Percentage-based lifting loads"
+        }
+      },
+      "disclaimer": {
+        "title": "Educational purposes",
+        "description": "These calculators provide estimates for educational and informational purposes. They do not replace professional medical, nutritional or fitness advice."
+      }
+    },
+    "common": {
+      "eyebrow": "RwandaFitness Tools",
+      "actions": {
+        "calculate": "Calculate",
+        "reset": "Reset",
+        "backToTools": "Back to fitness tools"
+      },
+      "fields": {
+        "unitSystem": "Unit system",
+        "weight": "Weight",
+        "height": "Height",
+        "feet": "Feet",
+        "inches": "Inches",
+        "age": "Age",
+        "sex": "Biological sex"
+      },
+      "units": {
+        "metric": "Metric",
+        "imperial": "Imperial",
+        "kg": "kg",
+        "lb": "lb",
+        "cm": "cm",
+        "ft": "ft",
+        "in": "in",
+        "grams": "g",
+        "kcal": "kcal",
+        "years": "years",
+        "kcalPerDay": "kcal/day"
+      },
+      "sex": {
+        "male": "Male",
+        "female": "Female"
+      },
+      "errors": {
+        "required": "This field is required.",
+        "invalidNumber": "Please enter a valid number.",
+        "outOfRange": "Please enter a value between {min} and {max}.",
+        "invalidValue": "Please enter a valid value.",
+        "invalidFeet": "Please enter a valid whole number of feet.",
+        "invalidInches": "Please enter a number of inches from 0 to less than 12."
+      }
+    },
+    "bmi": {
+      "metadata": {
+        "title": "Free BMI Calculator | Body Mass Index | RwandaFitness",
+        "description": "Calculate your body mass index using kilograms and centimeters or pounds and feet. Explore BMI categories and reference weight ranges.",
+        "keywords": "BMI calculator Rwanda, body mass index calculator, BMI chart, body weight calculator, free BMI calculator"
+      },
+      "title": "BMI Calculator",
+      "description": "Calculate your body mass index using your height and weight and explore its general reference categories.",
+      "calculator": {
+        "title": "Your body measurements",
+        "description": "Enter your height and weight to calculate your BMI."
+      },
+      "results": {
+        "title": "Your results",
+        "emptyTitle": "Your BMI will appear here",
+        "emptyDescription": "Enter your body measurements and select Calculate to view your results.",
+        "bmiLabel": "Your body mass index",
+        "referenceWeight": "BMI-based reference weight range",
+        "referenceDescription": "This range is based on a BMI of 18.5 to 24.9 for your height. It is not an individual weight recommendation."
+      },
+      "categories": {
+        "underweight": "Underweight",
+        "normal": "Normal weight range",
+        "overweight": "Overweight",
+        "obesity_class_1": "Obesity class I",
+        "obesity_class_2": "Obesity class II",
+        "obesity_class_3": "Obesity class III"
+      },
+      "disclaimer": {
+        "title": "Understanding the limitations of BMI",
+        "description": "BMI is a general screening measure for adults. It does not directly measure body fat or provide a medical diagnosis.",
+        "limitations": "BMI may be less informative for muscular individuals, athletes, pregnant people and children. Consult a qualified healthcare professional for an individual assessment."
+      },
+      "information": {
+        "title": "What is BMI?",
+        "description": "Body Mass Index is a measurement that compares body weight with height. It is commonly used as a general screening indicator in adults.",
+        "formulaTitle": "BMI formula",
+        "category": "Category",
+        "range": "BMI range"
+      }
+    },
+    "bmr": {
+      "metadata": {
+        "title": "Free BMR Calculator | Basal Metabolic Rate | RwandaFitness",
+        "description": "Estimate your basal metabolic rate using the Mifflin-St Jeor equation and understand your resting energy expenditure.",
+        "keywords": "BMR calculator Rwanda, basal metabolic rate calculator, resting calories, Mifflin St Jeor calculator"
+      },
+      "title": "BMR Calculator",
+      "description": "Estimate the energy your body uses at rest to support essential functions such as breathing, circulation and temperature regulation.",
+      "calculator": {
+        "title": "Your body information",
+        "description": "Enter your age, biological sex, height and weight to estimate your BMR."
+      },
+      "results": {
+        "title": "Your results",
+        "emptyTitle": "Your BMR will appear here",
+        "emptyDescription": "Complete your body information and select Calculate to view your estimated resting energy expenditure.",
+        "bmrLabel": "Your estimated basal metabolic rate",
+        "formulaLabel": "Calculation formula",
+        "meaningTitle": "What does this result mean?",
+        "meaningDescription": "This result estimates the energy your body uses at rest. Your total daily energy expenditure is generally higher because it also includes movement and physical activity."
+      },
+      "disclaimer": {
+        "title": "Important information",
+        "description": "This calculator uses a predictive equation to estimate resting energy expenditure in adults. Individual energy requirements may differ.",
+        "limitations": "Your estimated BMR is not a recommended daily calorie intake or a personalized nutrition plan."
+      },
+      "information": {
+        "title": "What is BMR?",
+        "description": "Basal Metabolic Rate describes the energy required to maintain essential body functions under resting conditions. This calculator uses the Mifflin-St Jeor equation as a practical estimate.",
+        "maleFormula": "Formula for males",
+        "femaleFormula": "Formula for females",
+        "weightVariable": "Body weight in kilograms",
+        "heightVariable": "Height in centimeters",
+        "ageVariable": "Age in years",
+        "bmrVsTdeeTitle": "BMR vs TDEE",
+        "bmrVsTdeeDescription": "BMR estimates resting energy expenditure, while TDEE estimates total daily energy expenditure, including physical activity."
+      }
+    },
+    "tdee": {
+      "metadata": {
+        "title": "Free TDEE Calculator | Daily Energy Expenditure | RwandaFitness",
+        "description": "Estimate your total daily energy expenditure using your age, height, weight and physical activity level.",
+        "keywords": "TDEE calculator Rwanda, daily calorie calculator, total daily energy expenditure, maintenance calories, activity calculator"
+      },
+      "title": "TDEE Calculator",
+      "description": "Estimate how much energy your body uses throughout the day based on your body measurements and physical activity level.",
+      "calculator": {
+        "title": "Your body and activity information",
+        "description": "Enter your body measurements and select the activity level that best describes your usual routine."
+      },
+      "fields": {
+        "activityLevel": "Activity level",
+        "activityHelp": "Choose the activity level that best represents your usual daily routine, including work, movement and exercise."
+      },
+      "activity": {
+        "sedentary": {
+          "label": "Sedentary",
+          "description": "Mostly sitting, with little or no structured exercise."
+        },
+        "lightly_active": {
+          "label": "Lightly active",
+          "description": "Light physical activity or exercise around 1 to 3 days per week."
+        },
+        "moderately_active": {
+          "label": "Moderately active",
+          "description": "Moderate physical activity or exercise around 3 to 5 days per week."
+        },
+        "very_active": {
+          "label": "Very active",
+          "description": "Frequent vigorous exercise or substantial daily physical activity."
+        },
+        "extra_active": {
+          "label": "Extra active",
+          "description": "Very demanding physical work, intensive training or exceptionally high daily activity."
+        }
+      },
+      "results": {
+        "title": "Your results",
+        "emptyTitle": "Your TDEE will appear here",
+        "emptyDescription": "Complete your information and select Calculate to view your estimated daily energy expenditure.",
+        "tdeeLabel": "Your estimated total daily energy expenditure",
+        "tdeeDescription": "Estimated energy used by your body throughout a typical day.",
+        "bmrLabel": "Estimated BMR",
+        "additionalEnergy": "Additional estimated energy expenditure",
+        "breakdownTitle": "Daily energy breakdown",
+        "breakdownDescription": "An approximate comparison between resting energy expenditure and additional daily energy expenditure.",
+        "activityLabel": "Selected activity level",
+        "multiplierLabel": "Activity multiplier",
+        "meaningTitle": "What does this result mean?",
+        "meaningDescription": "Your TDEE provides an approximate estimate of your daily energy expenditure. Actual requirements vary with your routine, health, metabolism and other individual factors."
+      },
+      "disclaimer": {
+        "title": "Important information",
+        "description": "TDEE is an estimate calculated from a predictive resting energy equation and an approximate activity multiplier.",
+        "limitations": "This result is not a personalized calorie prescription. Consult a qualified healthcare or nutrition professional when making significant dietary changes."
+      },
+      "information": {
+        "title": "What is TDEE?",
+        "description": "Total Daily Energy Expenditure represents the energy your body uses throughout the day, including resting metabolism, physical activity and digestion.",
+        "formulaTitle": "TDEE estimation formula",
+        "formula": "TDEE = BMR × Activity multiplier",
+        "formulaDescription": "This calculator estimates BMR using the Mifflin-St Jeor equation and multiplies it by the selected activity factor.",
+        "activityTitle": "Activity multipliers",
+        "activityLevel": "Activity level",
+        "activityDescription": "Description",
+        "multiplier": "Multiplier",
+        "bmrVsTdeeTitle": "Understanding BMR and TDEE",
+        "bmrVsTdeeDescription": "BMR estimates energy expenditure at rest. TDEE provides a broader estimate of the energy used throughout a typical day."
+      }
+    },
+    "macros": {
+      "metadata": {
+        "title": "Free Macro Calculator | Protein, Carbs & Fat | RwandaFitness",
+        "description": "Calculate your daily protein, carbohydrate and fat amounts in grams and calories using your selected calorie intake and macro distribution.",
+        "keywords": "macro calculator Rwanda, macronutrient calculator, protein calculator, carbohydrate calculator, fat calculator, nutrition calculator"
+      },
+      "title": "Macro Calculator",
+      "description": "Explore how your selected daily calorie intake can be distributed between protein, carbohydrates and fat.",
+      "calculator": {
+        "title": "Your calorie and macro distribution",
+        "description": "Enter a daily calorie amount and choose the percentage allocated to each macronutrient."
+      },
+      "fields": {
+        "dailyCalories": "Daily calories",
+        "dailyCaloriesHelp": "Enter the calorie amount you want to use for this calculation.",
+        "distribution": "Macronutrient distribution",
+        "distributionHelp": "Adjust the percentages of protein, carbohydrates and fat. The combined total must equal 100%.",
+        "totalDistribution": "Total distribution",
+        "distributionValid": "Your distribution equals 100%.",
+        "distributionInvalid": "The combined percentages must equal 100%.",
+        "defaultDistributionNote": "The default distribution is an example for calculation purposes, not a personalized nutrition recommendation."
+      },
+      "actions": {
+        "restoreDistribution": "Restore default distribution"
+      },
+      "nutrients": {
+        "protein": {
+          "label": "Protein",
+          "description": "Provides amino acids used in tissue maintenance, growth and repair."
+        },
+        "carbohydrates": {
+          "label": "Carbohydrates",
+          "description": "Provide energy for daily activities and physical exercise."
+        },
+        "fat": {
+          "label": "Fat",
+          "description": "Provides energy and supports essential body functions and the absorption of certain vitamins."
+        }
+      },
+      "results": {
+        "title": "Your results",
+        "emptyTitle": "Your macro distribution will appear here",
+        "emptyDescription": "Enter your calorie amount and macro percentages, then select Calculate.",
+        "chartLabel": "Macronutrient calorie distribution",
+        "gramsLabel": "Grams",
+        "caloriesLabel": "Calories",
+        "meaningTitle": "Understanding your results",
+        "meaningDescription": "These values show the mathematical distribution of your selected calories into grams of protein, carbohydrates and fat."
+      },
+      "errors": {
+        "invalidDistribution": "The total macronutrient distribution must equal 100%."
+      },
+      "disclaimer": {
+        "title": "Important nutrition information",
+        "description": "This calculator converts your selected calorie intake and percentages into estimated macronutrient amounts.",
+        "limitations": "It does not determine your individual nutritional needs or provide a personalized diet plan. Consult a qualified nutrition professional for individual guidance."
+      },
+      "information": {
+        "title": "What are macronutrients?",
+        "description": "Macronutrients are nutrients that provide energy and support essential body functions. The three main energy-providing macronutrients are protein, carbohydrates and fat.",
+        "formulaTitle": "How macro amounts are calculated",
+        "formula": "Grams = (Daily calories × Percentage / 100) / Calories per gram",
+        "formulaDescription": "Protein and carbohydrates provide approximately 4 calories per gram, while fat provides approximately 9 calories per gram.",
+        "tdeeTitle": "How does TDEE relate to macros?",
+        "tdeeDescription": "The TDEE calculator provides an estimate of daily energy expenditure. The macro calculator distributes a calorie amount that you select into protein, carbohydrates and fat."
+      }
+    },
+    "oneRepMax": {
+      "metadata": {
+        "title": "Free One Rep Max Calculator | 1RM | RwandaFitness",
+        "description": "Estimate your one-repetition maximum using the Epley or Brzycki formula. Explore percentage-based lifting loads in kilograms or pounds.",
+        "keywords": "one rep max calculator Rwanda, 1RM calculator, strength calculator, Epley formula, Brzycki formula, weightlifting calculator"
+      },
+      "title": "One Rep Max Calculator",
+      "description": "Estimate your maximum lifting capacity for a single repetition using a weight and number of repetitions you have already completed.",
+      "calculator": {
+        "title": "Your lifting performance",
+        "description": "Enter the weight lifted, completed repetitions and your preferred estimation formula."
+      },
+      "fields": {
+        "weight": "Weight lifted",
+        "weightHelp": "Enter the total weight you lifted during the exercise.",
+        "repetitions": "Completed repetitions",
+        "repetitionsHelp": "Enter between 1 and 10 repetitions already completed with controlled technique.",
+        "quickRepetitions": "Quick repetition selection",
+        "formula": "Calculation formula"
+      },
+      "formulas": {
+        "epley": {
+          "label": "Epley",
+          "description": "A commonly used formula that estimates maximum lifting capacity from weight and completed repetitions."
+        },
+        "brzycki": {
+          "label": "Brzycki",
+          "description": "An alternative estimation formula that uses a different mathematical relationship between weight and repetitions."
+        }
+      },
+      "results": {
+        "title": "Your results",
+        "emptyTitle": "Your estimated 1RM will appear here",
+        "emptyDescription": "Enter your lifting performance and select Calculate to view your estimated one-repetition maximum.",
+        "oneRepMaxLabel": "Your estimated one rep max",
+        "oneRepMaxDescription": "An approximate maximum weight for one repetition of the same exercise.",
+        "formulaLabel": "Formula used",
+        "trainingLoadsTitle": "Percentage-based lifting loads",
+        "trainingLoadsDescription": "Mathematical estimates based on percentages of your estimated one-repetition maximum. These are not prescribed training weights.",
+        "percentage": "Percentage of 1RM",
+        "estimatedLoad": "Estimated load",
+        "safetyTitle": "Train safely",
+        "safetyDescription": "Do not attempt maximal lifts solely based on this estimate. Use appropriate supervision, controlled technique and suitable safety equipment."
+      },
+      "disclaimer": {
+        "title": "Strength estimation and safety",
+        "description": "A calculated one-repetition maximum is an estimate, not a guaranteed lifting capacity. Actual performance depends on the exercise, technique, fatigue and individual ability.",
+        "limitations": "The calculated percentages are educational estimates and should not be treated as a personalized training program."
+      },
+      "information": {
+        "title": "What is a one rep max?",
+        "description": "A one-repetition maximum, or 1RM, represents the maximum weight a person can lift once for a specific exercise under defined conditions. Predictive formulas estimate this value from previously completed repetitions.",
+        "weightVariable": "Weight lifted in kilograms or pounds",
+        "repetitionsVariable": "Number of completed repetitions",
+        "singleRepNote": "When one repetition is entered, this calculator returns the weight lifted for both formulas.",
+        "usageTitle": "Using your estimated 1RM",
+        "usageDescription": "An estimated 1RM can help you understand relative lifting loads and compare performance over time under similar conditions. It should not be used as the sole basis for selecting training weights or attempting maximal lifts."
+      }
+    }
+  }  
 
 }

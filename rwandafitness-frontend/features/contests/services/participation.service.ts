@@ -1,5 +1,3 @@
-// features/contests/services/participation.service.ts
-
 import {
   apiClient,
   type ApiListResponse,
@@ -16,19 +14,22 @@ import type {
   MyParticipationStatus,
 } from "../types/participation.types";
 
+
 // =========================================================
 // CONFIGURATION
 // =========================================================
 
 const BASE_PATH = "/api/contests/";
 
+
 // =========================================================
-// REQUEST OPTIONS
+// TYPES
 // =========================================================
 
 export interface ParticipationRequestOptions {
   language?: ContestLanguage;
   signal?: AbortSignal;
+  token?: string | null;
 }
 
 export interface ParticipationListOptions
@@ -36,8 +37,9 @@ export interface ParticipationListOptions
   page?: number;
 }
 
+
 // =========================================================
-// QUERY PARAMETERS
+// QUERY BUILDER
 // =========================================================
 
 function buildQuery(
@@ -55,14 +57,16 @@ function buildQuery(
   return params.toString();
 }
 
+
 // =========================================================
 // PARTICIPATION SERVICE
 // =========================================================
 
 export const participationService = {
-  // -------------------------------------------------------
-  // SUBMIT QUIZ PARTICIPATION
-  // -------------------------------------------------------
+
+  // =======================================================
+  // SUBMIT PARTICIPATION
+  // =======================================================
 
   async submit(
     slug: string,
@@ -72,6 +76,7 @@ export const participationService = {
     const {
       language = "en",
       signal,
+      token,
     } = options;
 
     const encodedSlug = encodeURIComponent(slug);
@@ -83,13 +88,15 @@ export const participationService = {
       {
         auth: "required",
         signal,
+        token,
       },
     );
   },
 
-  // -------------------------------------------------------
+
+  // =======================================================
   // LIST MY PARTICIPATIONS
-  // -------------------------------------------------------
+  // =======================================================
 
   async listMyParticipations(
     options: ParticipationListOptions = {},
@@ -98,6 +105,7 @@ export const participationService = {
       language = "en",
       page,
       signal,
+      token,
     } = options;
 
     const query = buildQuery(language, page);
@@ -107,13 +115,15 @@ export const participationService = {
       {
         auth: "required",
         signal,
+        token,
       },
     );
   },
 
-  // -------------------------------------------------------
+
+  // =======================================================
   // GET MY PARTICIPATION STATUS
-  // -------------------------------------------------------
+  // =======================================================
 
   async getMyParticipation(
     slug: string,
@@ -122,6 +132,7 @@ export const participationService = {
     const {
       language = "en",
       signal,
+      token,
     } = options;
 
     const encodedSlug = encodeURIComponent(slug);
@@ -132,6 +143,7 @@ export const participationService = {
       {
         auth: "required",
         signal,
+        token,
       },
     );
   },

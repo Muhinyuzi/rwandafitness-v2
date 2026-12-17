@@ -73,3 +73,14 @@ export interface ContestWinners
   contest_status: ContestStatus;
   winners: PublicWinner[];
 }
+
+// =========================================================
+// OFFICIAL WINNERS PAGINATED RESPONSE
+// =========================================================
+
+export interface OfficialWinnersResponse {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: ContestWinners[];
+}

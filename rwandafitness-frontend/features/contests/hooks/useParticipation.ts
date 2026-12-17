@@ -294,6 +294,7 @@ export function useParticipation({
             {
               language,
               signal: controller.signal,
+              token: requestToken,
             },
           );
 

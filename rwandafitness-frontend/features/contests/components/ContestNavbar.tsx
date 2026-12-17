@@ -17,13 +17,17 @@ import {
   usePathname,
 } from "@/i18n/navigation";
 
+
 // =========================================================
 // COMPONENT
 // =========================================================
 
 export default function ContestNavbar() {
+
   const t = useTranslations("Contests");
+
   const pathname = usePathname();
+
 
   // =======================================================
   // NAVIGATION ITEMS
@@ -41,24 +45,35 @@ export default function ContestNavbar() {
       href: "/my-participations",
       label: t("actions.myParticipations"),
       icon: ClipboardList,
-      active: pathname.startsWith("/my-participations"),
-      available: false,
+      active:
+        pathname === "/my-participations" ||
+        pathname.startsWith("/my-participations/"),
+      available: true,
     },
     {
       href: "/contests/winners",
-      label: t("winners.title"),
+      label: t("officialWinners.title"),
       icon: Medal,
-      active: pathname.startsWith("/contests/winners"),
-      available: false,
+      active:
+        pathname === "/contests/winners" ||
+        pathname.startsWith("/contests/winners/"),
+      available: true,
     },
     {
       href: "/contests/how-it-works",
       label: t("detail.howItWorks"),
       icon: CircleHelp,
-      active: pathname.startsWith("/contests/how-it-works"),
-      available: false,
+      active:
+        pathname === "/contests/how-it-works" ||
+        pathname.startsWith("/contests/how-it-works/"),
+      available: true,
     },
   ];
+
+
+  // =======================================================
+  // RENDER
+  // =======================================================
 
   return (
 
@@ -138,6 +153,7 @@ export default function ContestNavbar() {
             </span>
           </Link>
 
+
           {/* ===============================================
               NAVIGATION
           =============================================== */}
@@ -151,7 +167,9 @@ export default function ContestNavbar() {
               "xl:gap-2",
             ].join(" ")}
           >
+
             {navigation.map((item) => {
+
               const Icon = item.icon;
 
               const className = [
@@ -165,13 +183,20 @@ export default function ContestNavbar() {
                 "focus-visible:outline-2",
                 "focus-visible:outline-offset-[-3px]",
                 "focus-visible:outline-[#007D36]",
+
                 item.active
                   ? "border-[#007D36] text-[#007D36]"
                   : "border-transparent text-[#52665B]",
+
                 item.available
                   ? "hover:bg-[#F3FAF6] hover:text-[#007D36]"
                   : "cursor-not-allowed opacity-50",
               ].join(" ");
+
+
+              // ===========================================
+              // UNAVAILABLE NAVIGATION ITEM
+              // ===========================================
 
               if (!item.available) {
                 return (
@@ -190,6 +215,11 @@ export default function ContestNavbar() {
                   </span>
                 );
               }
+
+
+              // ===========================================
+              // AVAILABLE NAVIGATION LINK
+              // ===========================================
 
               return (
                 <Link
@@ -210,6 +240,7 @@ export default function ContestNavbar() {
                 </Link>
               );
             })}
+
           </nav>
 
         </div>
