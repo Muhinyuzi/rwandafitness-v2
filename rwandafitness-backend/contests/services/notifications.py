@@ -597,3 +597,43 @@ def notify_contest_winner_disqualified(
             f"winner:{winner.pk}:disqualified"
         ),
     )
+
+# =========================================================
+# CONTEST CANCELLATION NOTIFICATION
+# =========================================================
+
+def notify_contest_canceled(
+    *,
+    participation: Participation,
+) -> tuple[Notification | None, bool]:
+
+    validate_participation(participation)
+
+    contest = participation.contest
+    user = participation.user
+
+    if contest.status != Contest.Status.CANCELED:
+
+        raise ValidationError(
+            "The contest has not been canceled.",
+            code="contest_not_canceled",
+        )
+
+    if not user.is_active:
+        return None, False
+
+    return create_notification(
+        user=user,
+        notification_type="contest_canceled",
+        title="Contest canceled",
+        message=(
+            f'The contest "{contest.title}" has been canceled. '
+            "We apologize for any inconvenience and "
+            "thank you for your understanding."
+        ),
+        link=MY_PARTICIPATIONS_LINK,
+        deduplication_key=(
+            f"contest:{contest.pk}:"
+            f"canceled:user:{user.pk}"
+        ),
+    )

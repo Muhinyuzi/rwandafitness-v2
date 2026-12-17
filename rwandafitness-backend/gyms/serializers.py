@@ -18,7 +18,7 @@ class GymGalleryImageSerializer(serializers.ModelSerializer):
             "sort_order",
         ]
 
-    def get_image_url(self, obj):
+    def get_image_url(self, obj) -> str | None:
         request = self.context.get("request")
 
         if obj.image and request:
@@ -46,7 +46,7 @@ class GymCoachSerializer(serializers.ModelSerializer):
             "photo_url",
         ]
 
-    def get_photo_url(self, obj):
+    def get_photo_url(self, obj) -> str | None:
         request = self.context.get("request")
 
         if obj.photo and request:
@@ -142,7 +142,7 @@ class GymSerializer(serializers.ModelSerializer):
             or obj.translations.filter(language="rw").first()
         )
 
-    def get_description(self, obj):
+    def get_description(self, obj) -> str:
         translation = self.get_translation(obj)
 
         if not translation:
@@ -150,7 +150,7 @@ class GymSerializer(serializers.ModelSerializer):
 
         return translation.description
 
-    def get_opening_hours(self, obj):
+    def get_opening_hours(self, obj) -> str:
         translation = self.get_translation(obj)
 
         if not translation:
@@ -158,7 +158,7 @@ class GymSerializer(serializers.ModelSerializer):
 
         return translation.opening_hours
 
-    def get_cover_image_url(self, obj):
+    def get_cover_image_url(self, obj) -> str | None:
         request = self.context.get("request")
 
         if obj.cover_image and request:

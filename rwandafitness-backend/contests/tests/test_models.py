@@ -10,6 +10,7 @@ from django.utils import timezone
 from contests.models import (
     Contest,
     ContestNotificationJob,
+    ContestReconciliationCursor,
     Winner,
 )
 
@@ -1328,3 +1329,628 @@ class NotificationJobModelTests(TestCase):
         with self.assertRaises(ProtectedError):
 
             self.contest.delete()
+
+# =========================================================
+# CONTEST CANCELLATION MODEL TESTS
+# =========================================================
+
+class ContestCancellationModelTests(TestCase):
+
+    def test_default_cancellation_metadata(self):
+
+        contest = create_open_contest()
+
+        self.assertIsNone(contest.canceled_at)
+        self.assertIsNone(contest.canceled_by_id)
+        self.assertEqual(contest.cancellation_reason, "")
+
+    def test_valid_cancellation_metadata(self):
+
+        operator = create_admin()
+        canceled_at = timezone.now()
+
+        contest = create_contest(
+            status=Contest.Status.CANCELED,
+            canceled_at=canceled_at,
+            canceled_by=operator,
+            cancellation_reason="Operational issue",
+        )
+
+        contest.refresh_from_db()
+
+        self.assertEqual(
+            contest.status,
+            Contest.Status.CANCELED,
+        )
+
+        self.assertEqual(
+            contest.canceled_at,
+            canceled_at,
+        )
+
+        self.assertEqual(
+            contest.canceled_by_id,
+            operator.pk,
+        )
+
+        self.assertEqual(
+            contest.cancellation_reason,
+            "Operational issue",
+        )
+
+        self.assertFalse(contest.is_open)
+        self.assertFalse(contest.results_are_finalized)
+
+    def test_legacy_canceled_contest_without_metadata(self):
+
+        contest = create_contest(
+            status=Contest.Status.CANCELED,
+        )
+
+        self.assertIsNone(contest.canceled_at)
+        self.assertIsNone(contest.canceled_by_id)
+        self.assertEqual(contest.cancellation_reason, "")
+
+        self.assertFalse(contest.is_open)
+        self.assertFalse(contest.is_upcoming)
+
+    def test_cancellation_metadata_requires_canceled_status(self):
+
+        operator = create_admin()
+
+        for status in (
+            Contest.Status.DRAFT,
+            Contest.Status.PUBLISHED,
+            Contest.Status.CLOSED,
+            Contest.Status.COMPLETED,
+        ):
+
+            with self.subTest(status=status):
+
+                with self.assertRaises(IntegrityError):
+                    with transaction.atomic():
+
+                        create_contest(
+                            status=status,
+                            canceled_at=timezone.now(),
+                            canceled_by=operator,
+                            cancellation_reason="Invalid status",
+                        )
+
+    def test_cancellation_operator_requires_timestamp(self):
+
+        operator = create_admin()
+
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+
+                create_contest(
+                    status=Contest.Status.CANCELED,
+                    canceled_by=operator,
+                )
+
+    def test_cancellation_reason_requires_timestamp(self):
+
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+
+                create_contest(
+                    status=Contest.Status.CANCELED,
+                    cancellation_reason="Missing timestamp",
+                )
+
+    def test_cancellation_timestamp_requires_reason(self):
+
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+
+                create_contest(
+                    status=Contest.Status.CANCELED,
+                    canceled_at=timezone.now(),
+                    cancellation_reason="",
+                )
+
+    def test_cancellation_operator_can_be_null(self):
+
+        contest = create_contest(
+            status=Contest.Status.CANCELED,
+            canceled_at=timezone.now(),
+            canceled_by=None,
+            cancellation_reason="Historical cancellation",
+        )
+
+        self.assertIsNone(contest.canceled_by_id)
+        self.assertIsNotNone(contest.canceled_at)
+
+    def test_deleted_operator_preserves_cancellation_metadata(self):
+
+        operator = create_admin()
+        canceled_at = timezone.now()
+
+        contest = create_contest(
+            status=Contest.Status.CANCELED,
+            canceled_at=canceled_at,
+            canceled_by=operator,
+            cancellation_reason="Administrative cancellation",
+        )
+
+        operator.delete()
+
+        contest.refresh_from_db()
+
+        self.assertEqual(
+            contest.status,
+            Contest.Status.CANCELED,
+        )
+
+        self.assertIsNone(contest.canceled_by_id)
+
+        self.assertEqual(
+            contest.canceled_at,
+            canceled_at,
+        )
+
+        self.assertEqual(
+            contest.cancellation_reason,
+            "Administrative cancellation",
+        )
+
+    def test_recorded_cancellation_cannot_change_to_published(self):
+
+        contest = create_contest(
+            status=Contest.Status.CANCELED,
+            canceled_at=timezone.now(),
+            cancellation_reason="Recorded cancellation",
+        )
+
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+
+                Contest.objects.filter(
+                    pk=contest.pk,
+                ).update(
+                    status=Contest.Status.PUBLISHED,
+                )
+
+        contest.refresh_from_db()
+
+        self.assertEqual(
+            contest.status,
+            Contest.Status.CANCELED,
+        )
+
+    def test_finalized_contest_cannot_change_to_canceled(self):
+
+        contest = create_finalized_contest()
+
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+
+                Contest.objects.filter(
+                    pk=contest.pk,
+                ).update(
+                    status=Contest.Status.CANCELED,
+                    canceled_at=timezone.now(),
+                    cancellation_reason="Invalid cancellation",
+                )
+
+        contest.refresh_from_db()
+
+        self.assertEqual(
+            contest.status,
+            Contest.Status.COMPLETED,
+        )
+
+        self.assertTrue(contest.results_are_finalized)
+
+    def test_canceled_upcoming_contest_is_not_upcoming(self):
+
+        contest = create_upcoming_contest()
+
+        Contest.objects.filter(
+            pk=contest.pk,
+        ).update(
+            status=Contest.Status.CANCELED,
+            canceled_at=timezone.now(),
+            cancellation_reason="Event canceled",
+        )
+
+        contest.refresh_from_db()
+
+        self.assertFalse(contest.is_open)
+        self.assertFalse(contest.is_upcoming)
+        self.assertFalse(contest.has_ended)
+
+    def test_cancellation_metadata_fields_are_not_editable(self):
+
+        for field_name in (
+            "canceled_at",
+            "canceled_by",
+            "cancellation_reason",
+        ):
+
+            with self.subTest(field=field_name):
+
+                field = Contest._meta.get_field(
+                    field_name,
+                )
+
+                self.assertFalse(field.editable)
+
+    def test_cancellation_reason_maximum_length(self):
+
+        field = Contest._meta.get_field(
+            "cancellation_reason",
+        )
+
+        self.assertEqual(field.max_length, 2000)
+
+        contest = create_contest(
+            status=Contest.Status.CANCELED,
+            canceled_at=timezone.now(),
+            cancellation_reason="x" * 2000,
+        )
+
+        contest.refresh_from_db()
+
+        self.assertEqual(
+            len(contest.cancellation_reason),
+            2000,
+        )
+
+# =========================================================
+# CANCELLATION NOTIFICATION JOB MODEL TESTS
+# =========================================================
+
+class CancellationNotificationJobModelTests(TestCase):
+
+    def setUp(self):
+
+        self.contest = create_contest(
+            status=Contest.Status.CANCELED,
+            canceled_at=timezone.now(),
+            cancellation_reason="Test cancellation",
+        )
+
+        self.Job = ContestNotificationJob
+
+    def test_valid_cancellation_job(self):
+
+        job = create_notification_job(
+            contest=self.contest,
+            job_type=self.Job.JobType.CANCELLATION,
+        )
+
+        job.refresh_from_db()
+
+        self.assertEqual(
+            job.job_type,
+            self.Job.JobType.CANCELLATION,
+        )
+
+        self.assertEqual(
+            job.status,
+            self.Job.Status.PENDING,
+        )
+
+        self.assertEqual(job.attempts, 0)
+        self.assertEqual(job.processed_count, 0)
+        self.assertEqual(job.last_participation_id, 0)
+
+        self.assertIsNone(job.started_at)
+        self.assertIsNone(job.completed_at)
+
+    def test_duplicate_cancellation_job_is_rejected(self):
+
+        create_notification_job(
+            contest=self.contest,
+            job_type=self.Job.JobType.CANCELLATION,
+        )
+
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+
+                create_notification_job(
+                    contest=self.contest,
+                    job_type=self.Job.JobType.CANCELLATION,
+                )
+
+    def test_three_distinct_job_types_can_coexist(self):
+
+        for job_type in (
+            self.Job.JobType.CLOSURE,
+            self.Job.JobType.RESULTS,
+            self.Job.JobType.CANCELLATION,
+        ):
+
+            create_notification_job(
+                contest=self.contest,
+                job_type=job_type,
+            )
+
+        self.assertEqual(
+            self.contest.notification_jobs.count(),
+            3,
+        )
+
+    def test_different_contests_can_have_cancellation_jobs(self):
+
+        second_contest = create_contest(
+            status=Contest.Status.CANCELED,
+        )
+
+        first = create_notification_job(
+            contest=self.contest,
+            job_type=self.Job.JobType.CANCELLATION,
+        )
+
+        second = create_notification_job(
+            contest=second_contest,
+            job_type=self.Job.JobType.CANCELLATION,
+        )
+
+        self.assertNotEqual(first.pk, second.pk)
+
+    def test_canceled_job_without_start_timestamp(self):
+
+        job = create_notification_job(
+            contest=self.contest,
+            job_type=self.Job.JobType.CLOSURE,
+            status=self.Job.Status.CANCELED,
+        )
+
+        self.assertEqual(
+            job.status,
+            self.Job.Status.CANCELED,
+        )
+
+        self.assertIsNone(job.started_at)
+        self.assertIsNone(job.completed_at)
+
+        self.assertEqual(job.attempts, 0)
+
+    def test_canceled_job_can_preserve_previous_progress(self):
+
+        job = create_notification_job(
+            contest=self.contest,
+            job_type=self.Job.JobType.CLOSURE,
+            status=self.Job.Status.CANCELED,
+            started_at=timezone.now()-timedelta(minutes=5),
+            attempts=3,
+            consecutive_failures=1,
+            last_error="RuntimeError",
+            last_participation_id=25,
+            processed_count=10,
+            created_count=7,
+            existing_count=2,
+            skipped_count=1,
+        )
+
+        job.refresh_from_db()
+
+        self.assertEqual(
+            job.status,
+            self.Job.Status.CANCELED,
+        )
+
+        self.assertEqual(job.attempts, 3)
+        self.assertEqual(job.consecutive_failures, 1)
+        self.assertEqual(job.last_error, "RuntimeError")
+        self.assertEqual(job.last_participation_id, 25)
+
+        self.assertEqual(job.processed_count, 10)
+        self.assertEqual(job.created_count, 7)
+        self.assertEqual(job.existing_count, 2)
+        self.assertEqual(job.skipped_count, 1)
+
+        self.assertIsNotNone(job.started_at)
+        self.assertIsNone(job.completed_at)
+
+    def test_canceled_job_cannot_have_completion_timestamp(self):
+
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+
+                create_notification_job(
+                    contest=self.contest,
+                    job_type=self.Job.JobType.CLOSURE,
+                    status=self.Job.Status.CANCELED,
+                    started_at=timezone.now(),
+                    completed_at=timezone.now(),
+                )
+
+    def test_canceled_job_requires_consistent_counters(self):
+
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+
+                create_notification_job(
+                    contest=self.contest,
+                    job_type=self.Job.JobType.CLOSURE,
+                    status=self.Job.Status.CANCELED,
+                    processed_count=10,
+                    created_count=3,
+                    existing_count=2,
+                    skipped_count=1,
+                )
+
+    def test_canceled_job_failures_cannot_exceed_attempts(self):
+
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+
+                create_notification_job(
+                    contest=self.contest,
+                    job_type=self.Job.JobType.CLOSURE,
+                    status=self.Job.Status.CANCELED,
+                    attempts=1,
+                    consecutive_failures=2,
+                )
+
+    def test_completed_cancellation_job_is_valid(self):
+
+        job = create_completed_notification_job(
+            contest=self.contest,
+            job_type=self.Job.JobType.CANCELLATION,
+        )
+
+        self.assertEqual(
+            job.status,
+            self.Job.Status.COMPLETED,
+        )
+
+        self.assertEqual(
+            job.job_type,
+            self.Job.JobType.CANCELLATION,
+        )
+
+        self.assertIsNotNone(job.started_at)
+        self.assertIsNotNone(job.completed_at)
+
+    def test_completed_cancellation_job_requires_timestamp(self):
+
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+
+                create_notification_job(
+                    contest=self.contest,
+                    job_type=self.Job.JobType.CANCELLATION,
+                    status=self.Job.Status.COMPLETED,
+                    started_at=timezone.now(),
+                    completed_at=None,
+                )
+
+    def test_cancellation_job_protects_contest_from_deletion(self):
+
+        create_notification_job(
+            contest=self.contest,
+            job_type=self.Job.JobType.CANCELLATION,
+        )
+
+        with self.assertRaises(ProtectedError):
+
+            self.contest.delete()
+
+ # =========================================================
+# CANCELLATION RECONCILIATION CURSOR MODEL TESTS
+# =========================================================
+
+class CancellationReconciliationCursorModelTests(TestCase):
+
+    def setUp(self):
+
+        self.Cursor = ContestReconciliationCursor
+
+    def test_cancellation_jobs_scope_is_valid(self):
+
+        cursor = self.Cursor.objects.create(
+            scope=self.Cursor.Scope.CANCELLATION_JOBS,
+        )
+
+        cursor.refresh_from_db()
+
+        self.assertEqual(
+            cursor.scope,
+            self.Cursor.Scope.CANCELLATION_JOBS,
+        )
+
+        self.assertEqual(
+            cursor.last_processed_id,
+            0,
+        )
+
+    def test_cancellation_notification_scope_is_valid(self):
+
+        cursor = self.Cursor.objects.create(
+            scope=self.Cursor.Scope.CANCELLATION_NOTIFICATION,
+        )
+
+        cursor.refresh_from_db()
+
+        self.assertEqual(
+            cursor.scope,
+            self.Cursor.Scope.CANCELLATION_NOTIFICATION,
+        )
+
+        self.assertEqual(
+            cursor.last_processed_id,
+            0,
+        )
+
+    def test_cancellation_scopes_are_independent(self):
+
+        jobs_cursor = self.Cursor.objects.create(
+            scope=self.Cursor.Scope.CANCELLATION_JOBS,
+            last_processed_id=10,
+        )
+
+        notifications_cursor = self.Cursor.objects.create(
+            scope=self.Cursor.Scope.CANCELLATION_NOTIFICATION,
+            last_processed_id=50,
+        )
+
+        self.assertNotEqual(
+            jobs_cursor.pk,
+            notifications_cursor.pk,
+        )
+
+        self.assertEqual(
+            jobs_cursor.last_processed_id,
+            10,
+        )
+
+        self.assertEqual(
+            notifications_cursor.last_processed_id,
+            50,
+        )
+
+    def test_duplicate_cancellation_scope_is_rejected(self):
+
+        for scope in (
+            self.Cursor.Scope.CANCELLATION_JOBS,
+            self.Cursor.Scope.CANCELLATION_NOTIFICATION,
+        ):
+
+            with self.subTest(scope=scope):
+
+                self.Cursor.objects.create(
+                    scope=scope,
+                )
+
+                with self.assertRaises(IntegrityError):
+                    with transaction.atomic():
+
+                        self.Cursor.objects.create(
+                            scope=scope,
+                        )
+
+    def test_invalid_cursor_scope_is_rejected(self):
+
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+
+                self.Cursor.objects.create(
+                    scope="invalid_scope",
+                )
+
+    def test_cancellation_cursor_progress_is_persisted(self):
+
+        cursor = self.Cursor.objects.create(
+            scope=self.Cursor.Scope.CANCELLATION_NOTIFICATION,
+        )
+
+        cursor.last_processed_id = 125
+
+        cursor.save(
+            update_fields=[
+                "last_processed_id",
+                "updated_at",
+            ],
+        )
+
+        cursor.refresh_from_db()
+
+        self.assertEqual(
+            cursor.last_processed_id,
+            125,
+        )

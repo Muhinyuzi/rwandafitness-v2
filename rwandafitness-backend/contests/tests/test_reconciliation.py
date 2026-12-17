@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
@@ -30,6 +29,8 @@ from contests.models import (
     Participation,
 )
 
+from contests.services.cancellation import cancel_contest
+
 from contests.services.reconciliation import (
     MAX_RECONCILIATION_BATCH_SIZE,
     get_locked_reconciliation_cursor,
@@ -41,6 +42,8 @@ from contests.services.reconciliation import (
 from notifications.models import Notification
 
 from .factories import (
+    create_admin,
+    create_completed_notification_job,
     create_closed_contest,
     create_expired_contest,
     create_open_contest,
@@ -119,7 +122,7 @@ class ReconciliationValidationTests(
 
         self.assertEqual(
             len(Scope.values),
-            10,
+            12,
         )
 
         for scope in Scope.values:
@@ -362,7 +365,7 @@ class ReconciliationCursorModelTests(
 
         self.assertEqual(
             Cursor.objects.count(),
-            10,
+            12,
         )
 
         for index, scope in enumerate(
@@ -863,7 +866,7 @@ class ReconciliationScopeIsolationTests(
             contests[3].pk,
         )
 
-    def test_all_ten_scopes_progress_independently(self):
+    def test_all_scopes_progress_independently(self):
 
         contests = self.make_contests(3)
 
@@ -1681,3 +1684,174 @@ class ReconciliationConcurrencyTests(
                 cursor.last_processed_id,
                 expected[-1],
             )
+
+    @skipUnlessDBFeature("has_select_for_update")
+    def test_concurrent_cancellation_scopes_reserve_distinct_batches(self):
+        if connection.vendor != "postgresql":
+            self.skipTest("PostgreSQL concurrency test")
+
+        expected = [contest.pk for contest in self.contests]
+        for scope in (Scope.CANCELLATION_JOBS, Scope.CANCELLATION_NOTIFICATION):
+            with self.subTest(scope=scope):
+                first, second = self.select_concurrent_batches(scopes=[scope, scope])
+                self.assertEqual(len(first), 2)
+                self.assertEqual(len(second), 2)
+                self.assertFalse(set(first) & set(second))
+                self.assertEqual(sorted(first + second), expected)
+                self.assertEqual(Cursor.objects.filter(scope=scope).count(), 1)
+                self.assertEqual(Cursor.objects.get(scope=scope).last_processed_id, expected[-1])
+
+    @skipUnlessDBFeature("has_select_for_update")
+    def test_concurrent_cancellation_scopes_remain_independent(self):
+        if connection.vendor != "postgresql":
+            self.skipTest("PostgreSQL concurrency test")
+
+        scopes = [Scope.CANCELLATION_JOBS, Scope.CANCELLATION_NOTIFICATION]
+        first, second = self.select_concurrent_batches(scopes=scopes)
+        expected = [contest.pk for contest in self.contests[:2]]
+        self.assertEqual(first, expected)
+        self.assertEqual(second, expected)
+        self.assertEqual(Cursor.objects.count(), 2)
+        for scope in scopes:
+            self.assertEqual(Cursor.objects.get(scope=scope).last_processed_id, expected[-1])
+
+
+# =========================================================
+# CANCELLATION RECONCILIATION
+# =========================================================
+
+class CancellationReconciliationTests(ReconciliationTestCase):
+
+    def make_canceled_contest(self):
+        contest = create_open_contest()
+        return cancel_contest(
+            contest_id=contest.pk,
+            operator=create_admin(),
+            reason="Internal cancellation reason",
+        )
+
+    def cancellation_key(self, participation):
+        return (
+            f"contest:{participation.contest_id}:"
+            f"canceled:user:{participation.user_id}"
+        )
+
+    def cancellation_notification_exists(self, participation):
+        return Notification.objects.filter(
+            user_id=participation.user_id,
+            notification_type="contest_canceled",
+            deduplication_key=self.cancellation_key(participation),
+        ).exists()
+
+    def run_reconciliation(self):
+        tasks.reconcile_individual_notifications(
+            timestamp=int(timezone.now().timestamp()),
+        )
+
+    def test_failed_cancellation_job_does_not_starve_later_contests(self):
+        contests = [self.make_canceled_contest() for _ in range(3)]
+        first, second, third = contests
+        jobs = Job.objects.filter(
+            contest_id__in=[contest.pk for contest in contests],
+            job_type=Job.JobType.CANCELLATION,
+        )
+        jobs.delete()
+        original_create = tasks.create_notification_job
+
+        def create_with_failure(*, contest_id, job_type):
+            if contest_id == first.pk and job_type == Job.JobType.CANCELLATION:
+                raise RuntimeError("Persistent cancellation job failure")
+            return original_create(contest_id=contest_id, job_type=job_type)
+
+        with patch(f"{TASK_PATH}.MAX_CONTESTS", 1):
+            with patch(f"{TASK_PATH}.create_notification_job", side_effect=create_with_failure):
+                with self.assertLogs(TASK_PATH, level="ERROR"):
+                    for _ in range(3):
+                        tasks.reconcile_collective_jobs()
+
+        self.assertFalse(jobs.filter(contest=first).exists())
+        for contest in (second, third):
+            self.assertEqual(jobs.filter(contest=contest).count(), 1)
+        tasks.reconcile_collective_jobs()
+        self.assertEqual(jobs.filter(contest=first).count(), 1)
+        tasks.reconcile_collective_jobs()
+        self.assertEqual(jobs.count(), 3)
+
+    def test_failed_cancellation_notification_does_not_starve_later_participants(self):
+        contest = create_open_contest()
+        participations = [create_eligible_participation(contest=contest) for _ in range(3)]
+        first, second, third = participations
+        contest = cancel_contest(
+            contest_id=contest.pk,
+            operator=create_admin(),
+            reason="Internal cancellation reason",
+        )
+        Job.objects.filter(contest=contest, job_type=Job.JobType.CANCELLATION).delete()
+        job = create_completed_notification_job(contest=contest, job_type=Job.JobType.CANCELLATION)
+        original_notify = tasks.notify_contest_canceled
+
+        def notify_with_failure(*, participation):
+            if participation.pk == first.pk:
+                raise RuntimeError("Persistent cancellation notification failure")
+            return original_notify(participation=participation)
+
+        with patch(f"{TASK_PATH}.RECONCILIATION_BATCH_SIZE", 1):
+            with patch(f"{TASK_PATH}.notify_contest_canceled", side_effect=notify_with_failure):
+                with self.assertLogs(TASK_PATH, level="ERROR"):
+                    for _ in range(3):
+                        self.run_reconciliation()
+
+        self.assertFalse(self.cancellation_notification_exists(first))
+        self.assertTrue(self.cancellation_notification_exists(second))
+        self.assertTrue(self.cancellation_notification_exists(third))
+        self.run_reconciliation()
+        for participation in participations:
+            self.assertTrue(self.cancellation_notification_exists(participation))
+        self.run_reconciliation()
+        self.assertEqual(Notification.objects.filter(
+            notification_type="contest_canceled",
+            deduplication_key__startswith=f"contest:{contest.pk}:",
+        ).count(), 3)
+        job.refresh_from_db()
+        self.assertEqual(job.status, Job.Status.COMPLETED)
+
+    def test_cancellation_scopes_progress_independently(self):
+        contests = [create_open_contest() for _ in range(3)]
+        participations = [create_eligible_participation(contest=contest) for contest in contests]
+        operator = create_admin()
+        for contest in contests:
+            cancel_contest(contest_id=contest.pk, operator=operator, reason="Test cancellation")
+        contest_queryset = Contest.objects.filter(status=Contest.Status.CANCELED)
+        participation_queryset = Participation.objects.filter(contest__status=Contest.Status.CANCELED)
+        first_jobs = self.select_batch(contest_queryset, scope=Scope.CANCELLATION_JOBS, batch_size=2)
+        first_notifications = self.select_batch(participation_queryset, scope=Scope.CANCELLATION_NOTIFICATION, batch_size=1)
+        self.assertEqual(first_jobs, [contests[0].pk, contests[1].pk])
+        self.assertEqual(first_notifications, [participations[0].pk])
+        second_jobs = self.select_batch(contest_queryset, scope=Scope.CANCELLATION_JOBS, batch_size=2)
+        self.assertEqual(second_jobs, [contests[2].pk])
+        self.assertEqual(self.get_cursor(Scope.CANCELLATION_JOBS).last_processed_id, contests[2].pk)
+        self.assertEqual(self.get_cursor(Scope.CANCELLATION_NOTIFICATION).last_processed_id, participations[0].pk)
+        second_notifications = self.select_batch(participation_queryset, scope=Scope.CANCELLATION_NOTIFICATION, batch_size=1)
+        self.assertEqual(second_notifications, [participations[1].pk])
+
+    def test_reserved_cancellation_batches_are_recovered(self):
+        contests = [self.make_canceled_contest() for _ in range(3)]
+        queryset = Contest.objects.filter(status=Contest.Status.CANCELED)
+        first = self.select_batch(queryset, scope=Scope.CANCELLATION_JOBS, batch_size=2)
+        second = self.select_batch(queryset, scope=Scope.CANCELLATION_JOBS, batch_size=2)
+        recovered = self.select_batch(queryset, scope=Scope.CANCELLATION_JOBS, batch_size=2)
+        self.assertEqual(first, [contests[0].pk, contests[1].pk])
+        self.assertEqual(second, [contests[2].pk])
+        self.assertEqual(recovered, first)
+
+    def test_cancellation_cursor_rollback_preserves_position(self):
+        contests = [self.make_canceled_contest() for _ in range(4)]
+        queryset = Contest.objects.filter(status=Contest.Status.CANCELED)
+        self.select_batch(queryset, scope=Scope.CANCELLATION_JOBS, batch_size=2)
+        with self.assertRaises(RuntimeError):
+            with transaction.atomic():
+                self.select_batch(queryset, scope=Scope.CANCELLATION_JOBS, batch_size=2)
+                raise RuntimeError("Simulated transaction failure")
+        self.assertEqual(self.get_cursor(Scope.CANCELLATION_JOBS).last_processed_id, contests[1].pk)
+        recovered = self.select_batch(queryset, scope=Scope.CANCELLATION_JOBS, batch_size=2)
+        self.assertEqual(recovered, [contests[2].pk, contests[3].pk])

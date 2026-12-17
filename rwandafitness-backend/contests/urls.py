@@ -8,6 +8,7 @@ from .views import (
     MyParticipationListView,
     MyParticipationStatusView,
     ContestWinnersView,
+    OfficialWinnersListView,
     ContestEventCreateView,
     ContestStatisticsView,
 )
@@ -32,6 +33,16 @@ urlpatterns = [
         "current/",
         CurrentContestListView.as_view(),
         name="contest-current",
+    ),
+
+    # -----------------------------------------------------
+    # OFFICIAL WINNERS
+    # -----------------------------------------------------
+
+    path(
+        "winners/",
+        OfficialWinnersListView.as_view(),
+        name="official-winners-list",
     ),
 
     # -----------------------------------------------------

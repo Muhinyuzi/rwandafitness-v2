@@ -16,7 +16,10 @@ from contests.models import (
     Winner,
 )
 
+from contests.services.cancellation import cancel_contest
+
 from contests.services.notifications import (
+    notify_contest_canceled,
     notify_contest_participation,
     notify_contest_closed,
     notify_contest_results,
@@ -28,6 +31,7 @@ from contests.services.notifications import (
 from notifications.models import Notification
 
 from .factories import (
+    create_admin,
     create_user,
     create_open_contest,
     create_upcoming_contest,
@@ -3213,3 +3217,200 @@ class FailedCollectiveJobRecoveryTests(ContestTaskTestCase):
         self.assert_failure_isolation_and_retry(
             JobType.RESULTS, self.results_key, "results", notify_contest_results,
         )
+
+
+# =========================================================
+# CANCELLATION TASKS AND RECONCILIATION
+# =========================================================
+
+class CancellationTaskTests(ContestTaskTestCase):
+
+    def make_canceled_contest(self, contest=None):
+        if contest is None:
+            contest = create_open_contest()
+        return cancel_contest(
+            contest_id=contest.pk,
+            operator=create_admin(),
+            reason="Internal test reason",
+        )
+
+    def cancellation_key(self, participation):
+        return (
+            f"contest:{participation.contest_id}:"
+            f"canceled:user:{participation.user_id}"
+        )
+
+    def cancellation_job(self, contest):
+        return Job.objects.get(
+            contest=contest, job_type=JobType.CANCELLATION,
+        )
+
+    def complete_job(self, contest):
+        job = self.cancellation_job(contest)
+        tasks.process_contest_notification_job(job_id=job.pk)
+        job.refresh_from_db()
+        self.assertEqual(job.status, JobStatus.COMPLETED)
+        return job
+
+    def test_missing_cancellation_job_is_recreated_before_end(self):
+        contest = self.make_canceled_contest()
+        self.assertGreater(contest.ends_at, timezone.now())
+        self.cancellation_job(contest).delete()
+        tasks.reconcile_collective_jobs()
+        tasks.reconcile_collective_jobs()
+        self.assertEqual(Job.objects.filter(contest=contest).count(), 1)
+        self.assertEqual(self.cancellation_job(contest).status, JobStatus.PENDING)
+
+    def test_dispatcher_recovers_and_enqueues_cancellation_job(self):
+        contest = self.make_canceled_contest()
+        self.cancellation_job(contest).delete()
+        with patch(f"{TASK_PATH}.enqueue_contest_notification_job") as enqueue:
+            self.run_dispatcher()
+        self.assertEqual(enqueue.call_count, 1)
+        self.assertEqual(self.cancellation_job(contest).status, JobStatus.PENDING)
+
+    def test_real_worker_processes_cancellation_before_end(self):
+        contest = create_open_contest()
+        participation = create_eligible_participation(contest=contest)
+        contest = self.make_canceled_contest(contest)
+        job = self.complete_job(contest)
+        self.assertEqual(job.processed_count, 1)
+        self.assertEqual(job.created_count, 1)
+        self.assert_notification_exists(self.cancellation_key(participation))
+
+    def test_completed_job_recovers_deleted_notification(self):
+        contest = create_open_contest()
+        participation = create_eligible_participation(contest=contest)
+        contest = self.make_canceled_contest(contest)
+        job = self.complete_job(contest)
+        key = self.cancellation_key(participation)
+        Notification.objects.filter(deduplication_key=key).delete()
+        before = Job.objects.filter(pk=job.pk).values().get()
+        self.run_reconciliation()
+        self.run_reconciliation()
+        self.assert_notification_exists(key)
+        self.assertEqual(Job.objects.filter(pk=job.pk).values().get(), before)
+
+    def test_failed_job_recovers_notification_without_reset(self):
+        contest = create_open_contest()
+        participation = create_ineligible_participation(contest=contest)
+        contest = self.make_canceled_contest(contest)
+        job = self.cancellation_job(contest)
+        Job.objects.filter(pk=job.pk).update(
+            status=JobStatus.FAILED, attempts=1, consecutive_failures=1,
+            started_at=timezone.now(), last_error="RuntimeError",
+            next_attempt_at=timezone.now() + timedelta(minutes=10),
+        )
+        before = Job.objects.filter(pk=job.pk).values().get()
+        tasks.reconcile_collective_notifications()
+        self.assert_notification_exists(self.cancellation_key(participation))
+        self.assertEqual(Job.objects.filter(pk=job.pk).values().get(), before)
+
+    def test_pending_job_prevents_repair(self):
+        contest = create_open_contest()
+        participation = create_eligible_participation(contest=contest)
+        self.make_canceled_contest(contest)
+        tasks.reconcile_collective_notifications()
+        tasks.send_missing_collective_notification(
+            participation_id=participation.pk, job_type=JobType.CANCELLATION,
+        )
+        self.assert_notification_missing(self.cancellation_key(participation))
+
+    def test_reactivated_user_recovers_cancellation_notification(self):
+        contest = create_open_contest()
+        user = create_user(is_active=False)
+        participation = create_eligible_participation(contest=contest, user=user)
+        contest = self.make_canceled_contest(contest)
+        self.complete_job(contest)
+        tasks.reconcile_collective_notifications()
+        self.assert_notification_missing(self.cancellation_key(participation))
+        user.is_active = True
+        user.save(update_fields=["is_active"])
+        tasks.reconcile_collective_notifications()
+        self.assert_notification_exists(self.cancellation_key(participation))
+
+    def test_unaccepted_rules_prevent_cancellation_repair(self):
+        contest = create_open_contest()
+        participation = create_participation(
+            contest=contest, accepted_rules=False, is_eligible=False,
+        )
+        contest = self.make_canceled_contest(contest)
+        self.complete_job(contest)
+        tasks.reconcile_collective_notifications()
+        self.assert_notification_missing(self.cancellation_key(participation))
+
+    def test_cancellation_repair_respects_batch_limit(self):
+        contest = create_open_contest()
+        participants = [create_eligible_participation(contest=contest) for _ in range(3)]
+        contest = self.make_canceled_contest(contest)
+        self.complete_job(contest)
+        Notification.objects.filter(notification_type="contest_canceled").delete()
+        with patch(f"{TASK_PATH}.RECONCILIATION_BATCH_SIZE", 2):
+            tasks.reconcile_collective_notifications()
+            self.assertEqual(Notification.objects.filter(notification_type="contest_canceled").count(), 2)
+            tasks.reconcile_collective_notifications()
+        for participant in participants:
+            self.assert_notification_exists(self.cancellation_key(participant))
+
+    def test_obsolete_job_is_not_enqueued_or_processed_again(self):
+        contest = create_closed_contest()
+        job = create_notification_job(contest=contest)
+        self.make_canceled_contest(contest)
+        with patch.object(tasks.process_contest_notification_job, "configure") as configure:
+            self.assertIsNone(tasks.enqueue_contest_notification_job(job_id=job.pk))
+        configure.assert_not_called()
+        with patch(f"{TASK_PATH}.enqueue_contest_notification_job") as enqueue:
+            tasks.process_contest_notification_job(job_id=job.pk)
+        enqueue.assert_not_called()
+        job.refresh_from_db()
+        self.assertEqual(job.status, JobStatus.CANCELED)
+        self.assertEqual(job.attempts, 0)
+
+    def test_canceled_contest_does_not_recover_closure_notification(self):
+        contest = create_closed_contest()
+        create_completed_notification_job(contest=contest)
+        participation = create_eligible_participation(contest=contest)
+        contest = self.make_canceled_contest(contest)
+        self.complete_job(contest)
+        tasks.reconcile_collective_jobs()
+        tasks.reconcile_collective_notifications()
+        tasks.send_missing_collective_notification(
+            participation_id=participation.pk, job_type=JobType.CLOSURE,
+        )
+        self.assert_notification_missing(self.closure_key(participation))
+        self.assert_notification_missing(self.results_key(participation))
+        self.assert_notification_exists(self.cancellation_key(participation))
+
+    @override_settings(CONTESTS_AUTOMATION_ENABLED=False)
+    def test_disabled_automation_does_not_process_cancellation(self):
+        contest = create_open_contest()
+        participation = create_eligible_participation(contest=contest)
+        contest = self.make_canceled_contest(contest)
+        job = self.cancellation_job(contest)
+        tasks.process_contest_notification_job(job_id=job.pk)
+        self.run_reconciliation()
+        job.refresh_from_db()
+        self.assertEqual(job.attempts, 0)
+        self.assertEqual(job.status, JobStatus.PENDING)
+        self.assert_notification_missing(self.cancellation_key(participation))
+
+    def test_repair_failure_rolls_back_notification(self):
+        contest = create_open_contest()
+        participation = create_eligible_participation(contest=contest)
+        contest = self.make_canceled_contest(contest)
+        self.complete_job(contest)
+        key = self.cancellation_key(participation)
+        Notification.objects.filter(deduplication_key=key).delete()
+
+        def failing_notification(**kwargs):
+            notify_contest_canceled(**kwargs)
+            raise RuntimeError("Simulated cancellation repair failure")
+
+        with patch(f"{TASK_PATH}.notify_contest_canceled", side_effect=failing_notification):
+            with self.assertLogs(TASK_PATH, level="ERROR"):
+                tasks.send_missing_collective_notification(
+                    participation_id=participation.pk, job_type=JobType.CANCELLATION,
+                )
+        self.assert_notification_missing(key)
+        tasks.reconcile_collective_notifications()
+        self.assert_notification_exists(key)

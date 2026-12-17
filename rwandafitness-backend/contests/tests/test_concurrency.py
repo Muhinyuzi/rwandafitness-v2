@@ -40,6 +40,7 @@ from contests.services.participation import submit_quiz_participation
 from contests.services.replacement import perform_replacement_draw
 from contests.services.results import finalize_contest_results
 from contests.services.publication import publish_contest
+from contests.services.cancellation import cancel_contest
 
 from contests.services.notification_jobs import (
     create_notification_job,
@@ -850,7 +851,7 @@ class ContestConcurrencyTests(TransactionTestCase):
             context.exception.code,
             'contest_not_found',
         )
-        
+
     # =====================================================
     # ADMIN MUTATION BEFORE PUBLICATION
     # =====================================================
@@ -1161,4 +1162,868 @@ class ContestConcurrencyTests(TransactionTestCase):
         self.assertEqual(
             contest.prizes.count(),
             0,
-        )        
+        )
+
+# =========================================================
+# CONTEST CANCELLATION CONCURRENCY
+# =========================================================
+
+@skipUnless(
+    connection.vendor == 'postgresql',
+    'PostgreSQL locking required',
+)
+@override_settings(
+    CONTESTS_AUTOMATION_ENABLED=False,
+    NEWSLETTER_SENDING_ENABLED=False,
+    EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+)
+class ContestCancellationConcurrencyTests(TransactionTestCase):
+
+    race = ContestConcurrencyTests.race
+    operator = ContestConcurrencyTests.operator
+    wait_until_blocked = (
+        ContestConcurrencyTests.wait_until_blocked
+    )
+
+    # =====================================================
+    # HELPERS
+    # =====================================================
+
+    def cancel(self, contest_id, operator_id, reason=None):
+        return cancel_contest(
+            contest_id=contest_id,
+            operator=self.operator(operator_id),
+            reason=reason or 'Concurrent cancellation',
+        )
+
+    def cancellation_job(self, contest):
+        return Job.objects.get(
+            contest=contest,
+            job_type=Job.JobType.CANCELLATION,
+        )
+
+    def notifications(self, contest, notification_type):
+        return Notification.objects.filter(
+            notification_type=notification_type,
+            deduplication_key__startswith=(
+                f'contest:{contest.pk}:'
+            ),
+        )
+
+    def answers(self, quiz):
+        return {
+            question.pk: choice.pk
+            for question, choice in zip(
+                quiz['questions'],
+                quiz['correct_choices'],
+            )
+        }
+
+    def run_ordered_operations(
+        self,
+        first_operation,
+        second_operation,
+    ):
+        """
+        Execute the first operation inside an open transaction.
+
+        Verify that the second operation actually waits for
+        the PostgreSQL transaction lock before committing
+        the first operation.
+        """
+
+        worker_pids = Queue(maxsize=1)
+
+        def worker():
+            close_old_connections()
+
+            try:
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        "SET lock_timeout = '15s'"
+                    )
+
+                    cursor.execute(
+                        "SET statement_timeout = '20s'"
+                    )
+
+                    cursor.execute(
+                        "SELECT pg_backend_pid()"
+                    )
+
+                    worker_pids.put(
+                        cursor.fetchone()[0]
+                    )
+
+                try:
+                    result = second_operation()
+
+                    return ('ok', result.pk)
+
+                except ValidationError as exc:
+                    return (
+                        'error',
+                        getattr(exc, 'code', None),
+                    )
+
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(
+            max_workers=1,
+        ) as executor:
+
+            with transaction.atomic():
+
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        "SELECT pg_backend_pid()"
+                    )
+
+                    blocker_pid = cursor.fetchone()[0]
+
+                first_result = first_operation()
+
+                future = executor.submit(worker)
+
+                worker_pid = worker_pids.get(
+                    timeout=10,
+                )
+
+                self.wait_until_blocked(
+                    worker_pid=worker_pid,
+                    blocker_pid=blocker_pid,
+                )
+
+                self.assertFalse(future.done())
+
+            # The first transaction has committed.
+            # The second operation must now validate
+            # the latest database state.
+
+            second_result = future.result(
+                timeout=30,
+            )
+
+        return first_result, second_result
+
+    # =====================================================
+    # DUPLICATE CANCELLATION
+    # =====================================================
+
+    def test_duplicate_cancellation(self):
+        quiz = create_quiz()
+        contest = quiz['contest']
+
+        operator = create_admin()
+
+        results = self.race(
+            lambda: self.cancel(
+                contest.pk,
+                operator.pk,
+            )
+        )
+
+        self.assertEqual(
+            results,
+            [('ok', contest.pk)] * 2,
+        )
+
+        contest.refresh_from_db()
+
+        self.assertEqual(
+            contest.status,
+            Contest.Status.CANCELED,
+        )
+
+        self.assertEqual(
+            contest.canceled_by_id,
+            operator.pk,
+        )
+
+        self.assertIsNotNone(
+            contest.canceled_at,
+        )
+
+        self.assertEqual(
+            Job.objects.filter(
+                contest=contest,
+                job_type=Job.JobType.CANCELLATION,
+            ).count(),
+            1,
+        )
+
+    # =====================================================
+    # TWO DIFFERENT ADMINISTRATORS
+    # =====================================================
+
+    def test_first_cancellation_preserves_audit(self):
+        contest = create_quiz()['contest']
+
+        first_operator = create_admin()
+        second_operator = create_admin()
+
+        first, second = self.run_ordered_operations(
+            first_operation=lambda: self.cancel(
+                contest.pk,
+                first_operator.pk,
+                'First administrative reason',
+            ),
+            second_operation=lambda: self.cancel(
+                contest.pk,
+                second_operator.pk,
+                'Second administrative reason',
+            ),
+        )
+
+        self.assertEqual(
+            second,
+            ('ok', contest.pk),
+        )
+
+        contest.refresh_from_db()
+
+        self.assertEqual(
+            contest.canceled_by_id,
+            first_operator.pk,
+        )
+
+        self.assertEqual(
+            contest.cancellation_reason,
+            'First administrative reason',
+        )
+
+        self.assertEqual(
+            contest.canceled_at,
+            first.canceled_at,
+        )
+
+        self.assertEqual(
+            Job.objects.filter(
+                contest=contest,
+                job_type=Job.JobType.CANCELLATION,
+            ).count(),
+            1,
+        )
+
+    # =====================================================
+    # CANCELLATION BEFORE PARTICIPATION
+    # =====================================================
+
+    def test_cancellation_blocks_participation(self):
+        quiz = create_quiz()
+
+        contest = quiz['contest']
+        operator = create_admin()
+        user = create_user()
+
+        answers = self.answers(quiz)
+
+        _, result = self.run_ordered_operations(
+            first_operation=lambda: self.cancel(
+                contest.pk,
+                operator.pk,
+            ),
+            second_operation=lambda: (
+                submit_quiz_participation(
+                    contest_id=contest.pk,
+                    user=self.operator(user.pk),
+                    answers=answers,
+                    accepted_rules=True,
+                )
+            ),
+        )
+
+        self.assertEqual(result[0], 'error')
+
+        contest.refresh_from_db()
+
+        self.assertEqual(
+            contest.status,
+            Contest.Status.CANCELED,
+        )
+
+        self.assertFalse(
+            Participation.objects.filter(
+                contest=contest,
+                user=user,
+            ).exists()
+        )
+
+        self.assertFalse(
+            self.notifications(
+                contest,
+                'contest_participation',
+            ).exists()
+        )
+
+        job = self.cancellation_job(contest)
+
+        process_notification_job(
+            job_id=job.pk,
+        )
+
+        job.refresh_from_db()
+
+        self.assertEqual(
+            job.status,
+            Job.Status.COMPLETED,
+        )
+
+        self.assertEqual(job.processed_count, 0)
+
+    # =====================================================
+    # PARTICIPATION BEFORE CANCELLATION
+    # =====================================================
+
+    def test_existing_participation_survives_cancellation(self):
+        quiz = create_quiz()
+
+        contest = quiz['contest']
+        operator = create_admin()
+        user = create_user()
+
+        answers = self.answers(quiz)
+
+        participation, result = (
+            self.run_ordered_operations(
+                first_operation=lambda: (
+                    submit_quiz_participation(
+                        contest_id=contest.pk,
+                        user=self.operator(user.pk),
+                        answers=answers,
+                        accepted_rules=True,
+                    )
+                ),
+                second_operation=lambda: self.cancel(
+                    contest.pk,
+                    operator.pk,
+                ),
+            )
+        )
+
+        self.assertEqual(
+            result,
+            ('ok', contest.pk),
+        )
+
+        original_score = participation.score
+        original_eligibility = participation.is_eligible
+
+        contest.refresh_from_db()
+        participation.refresh_from_db()
+
+        self.assertEqual(
+            contest.status,
+            Contest.Status.CANCELED,
+        )
+
+        self.assertEqual(
+            participation.score,
+            original_score,
+        )
+
+        self.assertEqual(
+            participation.is_eligible,
+            original_eligibility,
+        )
+
+        self.assertEqual(
+            Participation.objects.filter(
+                contest=contest,
+                user=user,
+            ).count(),
+            1,
+        )
+
+        job = self.cancellation_job(contest)
+
+        process_notification_job(
+            job_id=job.pk,
+        )
+
+        self.assertEqual(
+            self.notifications(
+                contest,
+                'contest_participation',
+            ).count(),
+            1,
+        )
+
+        self.assertEqual(
+            self.notifications(
+                contest,
+                'contest_canceled',
+            ).count(),
+            1,
+        )
+
+    # =====================================================
+    # CANCELLATION BEFORE CLOSURE
+    # =====================================================
+
+    def test_cancellation_blocks_closure(self):
+        contest = create_expired_contest()
+        operator = create_admin()
+
+        _, result = self.run_ordered_operations(
+            first_operation=lambda: self.cancel(
+                contest.pk,
+                operator.pk,
+            ),
+            second_operation=lambda: close_contest(
+                contest_id=contest.pk,
+            ),
+        )
+
+        self.assertEqual(
+            result,
+            ('error', 'invalid_contest_status'),
+        )
+
+        contest.refresh_from_db()
+
+        self.assertEqual(
+            contest.status,
+            Contest.Status.CANCELED,
+        )
+
+        self.assertFalse(
+            Job.objects.filter(
+                contest=contest,
+                job_type=Job.JobType.CLOSURE,
+            ).exists()
+        )
+
+        self.assertEqual(
+            self.cancellation_job(contest).status,
+            Job.Status.PENDING,
+        )
+
+    # =====================================================
+    # CLOSURE BEFORE CANCELLATION
+    # =====================================================
+
+    def test_cancellation_after_concurrent_closure(self):
+        contest = create_expired_contest()
+        operator = create_admin()
+
+        _, result = self.run_ordered_operations(
+            first_operation=lambda: close_contest(
+                contest_id=contest.pk,
+            ),
+            second_operation=lambda: self.cancel(
+                contest.pk,
+                operator.pk,
+            ),
+        )
+
+        self.assertEqual(
+            result,
+            ('ok', contest.pk),
+        )
+
+        contest.refresh_from_db()
+
+        self.assertEqual(
+            contest.status,
+            Contest.Status.CANCELED,
+        )
+
+        closure_job = Job.objects.get(
+            contest=contest,
+            job_type=Job.JobType.CLOSURE,
+        )
+
+        self.assertEqual(
+            closure_job.status,
+            Job.Status.CANCELED,
+        )
+
+        self.assertEqual(
+            closure_job.attempts,
+            0,
+        )
+
+        self.assertEqual(
+            self.cancellation_job(contest).status,
+            Job.Status.PENDING,
+        )
+
+    # =====================================================
+    # CANCELLATION BEFORE DRAW
+    # =====================================================
+
+    def test_cancellation_blocks_draw(self):
+        contest = create_closed_contest()
+        operator = create_admin()
+
+        create_prize(contest=contest)
+
+        create_eligible_participation(
+            contest=contest,
+        )
+
+        _, result = self.run_ordered_operations(
+            first_operation=lambda: self.cancel(
+                contest.pk,
+                operator.pk,
+            ),
+            second_operation=lambda: (
+                perform_contest_draw(
+                    contest_id=contest.pk,
+                    performed_by=self.operator(
+                        operator.pk,
+                    ),
+                )
+            ),
+        )
+
+        self.assertEqual(
+            result,
+            ('error', 'invalid_contest_status'),
+        )
+
+        contest.refresh_from_db()
+
+        self.assertEqual(
+            contest.status,
+            Contest.Status.CANCELED,
+        )
+
+        self.assertFalse(
+            ContestDraw.objects.filter(
+                contest=contest,
+            ).exists()
+        )
+
+        self.assertFalse(
+            Winner.objects.filter(
+                draw__contest=contest,
+            ).exists()
+        )
+
+    # =====================================================
+    # DRAW BEFORE CANCELLATION
+    # =====================================================
+
+    def test_completed_draw_blocks_cancellation(self):
+        contest = create_closed_contest()
+        operator = create_admin()
+
+        create_prize(contest=contest)
+
+        create_eligible_participation(
+            contest=contest,
+        )
+
+        _, result = self.run_ordered_operations(
+            first_operation=lambda: (
+                perform_contest_draw(
+                    contest_id=contest.pk,
+                    performed_by=self.operator(
+                        operator.pk,
+                    ),
+                )
+            ),
+            second_operation=lambda: self.cancel(
+                contest.pk,
+                operator.pk,
+            ),
+        )
+
+        self.assertEqual(
+            result,
+            ('error', 'invalid_contest_status'),
+        )
+
+        contest.refresh_from_db()
+
+        self.assertEqual(
+            contest.status,
+            Contest.Status.COMPLETED,
+        )
+
+        self.assertEqual(
+            ContestDraw.objects.filter(
+                contest=contest,
+            ).count(),
+            1,
+        )
+
+        self.assertEqual(
+            Winner.objects.filter(
+                draw__contest=contest,
+            ).count(),
+            1,
+        )
+
+        self.assertIsNone(contest.canceled_at)
+        self.assertIsNone(contest.canceled_by_id)
+
+        self.assertFalse(
+            Job.objects.filter(
+                contest=contest,
+                job_type=Job.JobType.CANCELLATION,
+            ).exists()
+        )
+
+    # =====================================================
+    # CANCELLATION BEFORE CLOSURE JOB PROCESSING
+    # =====================================================
+
+    def test_cancellation_stops_waiting_closure_job(self):
+        contest = create_closed_contest()
+        operator = create_admin()
+
+        create_eligible_participation(
+            contest=contest,
+        )
+
+        job = create_notification_job(
+            contest_id=contest.pk,
+            job_type=Job.JobType.CLOSURE,
+        )
+
+        _, result = self.run_ordered_operations(
+            first_operation=lambda: self.cancel(
+                contest.pk,
+                operator.pk,
+            ),
+            second_operation=lambda: (
+                process_notification_job(
+                    job_id=job.pk,
+                )
+            ),
+        )
+
+        self.assertEqual(
+            result,
+            ('ok', job.pk),
+        )
+
+        job.refresh_from_db()
+
+        self.assertEqual(
+            job.status,
+            Job.Status.CANCELED,
+        )
+
+        self.assertEqual(job.attempts, 0)
+        self.assertEqual(job.processed_count, 0)
+
+        self.assertFalse(
+            self.notifications(
+                contest,
+                'contest_closed',
+            ).exists()
+        )
+
+    # =====================================================
+    # PARTIAL CLOSURE JOB BEFORE CANCELLATION
+    # =====================================================
+
+    def test_cancellation_preserves_processed_job_progress(self):
+        contest = create_closed_contest()
+        operator = create_admin()
+
+        for _ in range(3):
+            create_eligible_participation(
+                contest=contest,
+            )
+
+        job = create_notification_job(
+            contest_id=contest.pk,
+            job_type=Job.JobType.CLOSURE,
+        )
+
+        first, result = self.run_ordered_operations(
+            first_operation=lambda: (
+                process_notification_job(
+                    job_id=job.pk,
+                    batch_size=2,
+                )
+            ),
+            second_operation=lambda: self.cancel(
+                contest.pk,
+                operator.pk,
+            ),
+        )
+
+        self.assertEqual(
+            result,
+            ('ok', contest.pk),
+        )
+
+        job.refresh_from_db()
+
+        self.assertEqual(
+            job.status,
+            Job.Status.CANCELED,
+        )
+
+        self.assertEqual(job.attempts, 1)
+        self.assertEqual(job.processed_count, 2)
+        self.assertEqual(job.created_count, 2)
+
+        self.assertEqual(
+            job.last_participation_id,
+            first.last_participation_id,
+        )
+
+        process_notification_job(
+            job_id=job.pk,
+        )
+
+        job.refresh_from_db()
+
+        self.assertEqual(job.attempts, 1)
+        self.assertEqual(job.processed_count, 2)
+
+        self.assertEqual(
+            self.notifications(
+                contest,
+                'contest_closed',
+            ).count(),
+            2,
+        )
+
+        cancellation_job = self.cancellation_job(
+            contest,
+        )
+
+        process_notification_job(
+            job_id=cancellation_job.pk,
+        )
+
+        cancellation_job.refresh_from_db()
+
+        self.assertEqual(
+            cancellation_job.status,
+            Job.Status.COMPLETED,
+        )
+
+        self.assertEqual(
+            cancellation_job.processed_count,
+            3,
+        )
+
+        self.assertEqual(
+            self.notifications(
+                contest,
+                'contest_canceled',
+            ).count(),
+            3,
+        )
+
+    # =====================================================
+    # CONCURRENT CANCELLATION JOB PROCESSING
+    # =====================================================
+
+    def test_concurrent_cancellation_job_processing(self):
+        contest = create_quiz()['contest']
+        operator = create_admin()
+
+        for _ in range(3):
+            create_eligible_participation(
+                contest=contest,
+            )
+
+        self.cancel(
+            contest.pk,
+            operator.pk,
+        )
+
+        job = self.cancellation_job(contest)
+
+        results = self.race(
+            lambda: process_notification_job(
+                job_id=job.pk,
+                batch_size=2,
+            )
+        )
+
+        self.assertEqual(
+            results,
+            [('ok', job.pk)] * 2,
+        )
+
+        job.refresh_from_db()
+
+        self.assertEqual(
+            job.status,
+            Job.Status.COMPLETED,
+        )
+
+        self.assertEqual(job.attempts, 2)
+        self.assertEqual(job.processed_count, 3)
+        self.assertEqual(job.created_count, 3)
+        self.assertEqual(job.existing_count, 0)
+        self.assertEqual(job.skipped_count, 0)
+
+        notifications = self.notifications(
+            contest,
+            'contest_canceled',
+        )
+
+        self.assertEqual(
+            notifications.count(),
+            3,
+        )
+
+        self.assertEqual(
+            notifications.values(
+                'user_id',
+            ).distinct().count(),
+            3,
+        )
+
+    # =====================================================
+    # CONCURRENT PROCESSING OF SINGLE BATCH
+    # =====================================================
+
+    def test_completed_cancellation_job_is_not_reprocessed(self):
+        contest = create_quiz()['contest']
+        operator = create_admin()
+
+        create_eligible_participation(
+            contest=contest,
+        )
+
+        self.cancel(
+            contest.pk,
+            operator.pk,
+        )
+
+        job = self.cancellation_job(contest)
+
+        results = self.race(
+            lambda: process_notification_job(
+                job_id=job.pk,
+                batch_size=10,
+            )
+        )
+
+        self.assertEqual(
+            results,
+            [('ok', job.pk)] * 2,
+        )
+
+        job.refresh_from_db()
+
+        self.assertEqual(
+            job.status,
+            Job.Status.COMPLETED,
+        )
+
+        self.assertEqual(job.attempts, 1)
+        self.assertEqual(job.processed_count, 1)
+        self.assertEqual(job.created_count, 1)
+
+        self.assertEqual(
+            self.notifications(
+                contest,
+                'contest_canceled',
+            ).count(),
+            1,
+        )

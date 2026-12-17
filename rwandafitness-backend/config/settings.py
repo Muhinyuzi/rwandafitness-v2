@@ -442,6 +442,25 @@ SPECTACULAR_SETTINGS = {
             ("completed", "Completed"),
             ("canceled", "Canceled"),
         ],
+
+        "ContestSponsorRoleEnum": [
+            ("main", "Main Sponsor"),
+            ("partner", "Partner"),
+            ("prize", "Prize Sponsor"),
+        ],
+
+        "UserRoleEnum": [
+            ("admin", "Admin"),
+            ("coach", "Coach"),
+            ("client", "Client"),
+        ],
+
+        "CoachingRequestStatusEnum": [
+            ("pending", "Pending"),
+            ("accepted", "Accepted"),
+            ("rejected", "Rejected"),
+            ("completed", "Completed"),
+        ],
     },
 }
 

@@ -61,6 +61,11 @@ from .services.participation import (
     submit_quiz_participation,
 )
 
+from .pagination import (
+    MyParticipationPagination,
+    OfficialWinnersPagination,
+)
+
 
 # =========================================================
 # SWAGGER PARAMETERS
@@ -176,27 +181,19 @@ def get_public_contests_queryset(
 # PUBLIC WINNERS QUERYSET
 # =========================================================
 
-def get_public_winners_queryset(contest):
+def get_public_winners_queryset(contest=None):
 
     now = timezone.now()
 
-    if contest.status != Contest.Status.COMPLETED:
-
-        return Winner.objects.none()
-
-    if now < contest.ends_at:
-
-        return Winner.objects.none()
-
-    return (
+    queryset = (
         Winner.objects
         .filter(
-            draw__contest=contest,
             draw__contest__status=Contest.Status.COMPLETED,
-            participation__contest=contest,
+            draw__contest__ends_at__lte=now,
+            participation__contest_id=F("draw__contest_id"),
             participation__is_eligible=True,
             participation__accepted_rules=True,
-            prize__contest=contest,
+            prize__contest_id=F("draw__contest_id"),
             is_published=True,
             published_at__isnull=False,
             published_at__gte=F("draw__contest__ends_at"),
@@ -233,6 +230,14 @@ def get_public_winners_queryset(contest):
             "id",
         )
     )
+
+    if contest is not None:
+
+        queryset = queryset.filter(
+            draw__contest=contest,
+        )
+
+    return queryset
 
 
 # =========================================================
@@ -834,6 +839,8 @@ class MyParticipationListView(
 
     permission_classes = [IsAuthenticated]
 
+    pagination_class = MyParticipationPagination
+
     queryset = Participation.objects.none()
 
     def get_queryset(self):
@@ -1249,6 +1256,129 @@ class ContestWinnersView(
             serializer.data,
             status=status.HTTP_200_OK,
         )
+        
+# =========================================================
+# OFFICIAL WINNERS LIST
+# =========================================================
+
+class OfficialWinnersListView(
+    PublicContestResponseMixin,
+    ContestLanguageMixin,
+    generics.ListAPIView,
+):
+
+    serializer_class = ContestWinnersSerializer
+
+    permission_classes = [AllowAny]
+
+    pagination_class = OfficialWinnersPagination
+
+    queryset = Contest.objects.none()
+
+    def get_queryset(self):
+
+        public_winners = get_public_winners_queryset()
+
+        return (
+            Contest.objects
+            .filter(
+                status=Contest.Status.COMPLETED,
+                id__in=public_winners.values(
+                    "draw__contest_id",
+                ).order_by(),
+            )
+            .prefetch_related(
+                "translations",
+            )
+            .order_by(
+                "-ends_at",
+                "-id",
+            )
+        )
+
+    @extend_schema(
+        tags=["Contests"],
+        summary="List official contest winners",
+        description=(
+            "Returns completed contests with officially "
+            "published winners. Results are paginated "
+            "and ordered by contest closing date. "
+            "Winner names are partially masked. "
+            "Private participant information is never "
+            "included. Contests without publicly "
+            "published winners are excluded."
+        ),
+        parameters=[
+            LANGUAGE_PARAMETER,
+        ],
+        responses={
+            200: ContestWinnersSerializer(many=True),
+        },
+    )
+    def get(self, request, *args, **kwargs):
+
+        return super().get(
+            request,
+            *args,
+            **kwargs,
+        )
+
+    def list(self, request, *args, **kwargs):
+
+        queryset = self.filter_queryset(
+            self.get_queryset(),
+        )
+
+        page = self.paginate_queryset(queryset)
+
+        contests = list(
+            page if page is not None else queryset
+        )
+
+        contest_ids = [
+            contest.pk
+            for contest in contests
+        ]
+
+        winners_by_contest = {
+            contest_id: []
+            for contest_id in contest_ids
+        }
+
+        if contest_ids:
+
+            winners = (
+                get_public_winners_queryset()
+                .filter(
+                    draw__contest_id__in=contest_ids,
+                )
+                .select_related("draw")
+            )
+
+            for winner in winners:
+
+                winners_by_contest[
+                    winner.draw.contest_id
+                ].append(winner)
+
+        for contest in contests:
+
+            contest.public_winners = (
+                winners_by_contest[contest.pk]
+            )
+
+        serializer = self.get_serializer(
+            contests,
+            many=True,
+        )
+
+        if page is not None:
+
+            return self.get_paginated_response(
+                serializer.data,
+            )
+
+        return Response(serializer.data)        
 
 # =========================================================
 # MARKETING EVENTS AND PRIVATE STATISTICS

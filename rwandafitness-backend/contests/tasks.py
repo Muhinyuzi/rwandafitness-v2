@@ -37,6 +37,7 @@ from contests.services.notification_jobs import (
 
 from contests.services.notifications import (
     notify_contest_closed,
+    notify_contest_canceled,
     notify_contest_results,
 )
 
@@ -282,6 +283,15 @@ def reconcile_collective_jobs() -> None:
                 results_finalized_at__gte=F("ends_at"),
             ),
         ),
+        (
+            Job.JobType.CANCELLATION,
+
+            Scope.CANCELLATION_JOBS,
+
+            Contest.objects.filter(
+                status=Contest.Status.CANCELED,
+            ),
+        ),
     )
 
     for job_type, scope, contests in job_querysets:
@@ -423,6 +433,7 @@ def send_missing_collective_notification(
             if job_type not in (
                 Job.JobType.CLOSURE,
                 Job.JobType.RESULTS,
+                Job.JobType.CANCELLATION,
             ):
 
                 raise ValueError(
@@ -462,7 +473,10 @@ def send_missing_collective_notification(
 
             now = timezone.now()
 
-            if contest.ends_at > now:
+            if (
+                job_type != Job.JobType.CANCELLATION
+                and contest.ends_at > now
+            ):
                 return
 
             # ---------------------------------------------
@@ -490,6 +504,11 @@ def send_missing_collective_notification(
                     <= contest.results_finalized_at
                     <= now
                 ):
+                    return
+
+            elif job_type == Job.JobType.CANCELLATION:
+
+                if contest.status != Contest.Status.CANCELED:
                     return
 
             # ---------------------------------------------
@@ -549,10 +568,18 @@ def send_missing_collective_notification(
                     )
                 )
 
-            else:
+            elif job_type == Job.JobType.RESULTS:
 
                 notification, created = (
                     notify_contest_results(
+                        participation=participation,
+                    )
+                )
+
+            elif job_type == Job.JobType.CANCELLATION:
+
+                notification, created = (
+                    notify_contest_canceled(
                         participation=participation,
                     )
                 )
@@ -598,7 +625,6 @@ def reconcile_collective_notifications() -> None:
     participations = Participation.objects.filter(
         accepted_rules=True,
         user__is_active=True,
-        contest__ends_at__lte=now,
     )
 
     # -----------------------------------------------------
@@ -616,6 +642,7 @@ def reconcile_collective_notifications() -> None:
 
     closure_participations = (
         participations.filter(
+            contest__ends_at__lte=now,
             contest__status__in=[
                 Contest.Status.CLOSED,
                 Contest.Status.COMPLETED,
@@ -662,6 +689,7 @@ def reconcile_collective_notifications() -> None:
 
     results_participations = (
         participations.filter(
+            contest__ends_at__lte=now,
             contest__status=Contest.Status.COMPLETED,
             contest__results_finalized_at__lte=now,
             contest__results_finalized_at__gte=F(
@@ -692,6 +720,50 @@ def reconcile_collective_notifications() -> None:
         handler=send_missing_collective_notification,
         identifier_name="participation_id",
         job_type=Job.JobType.RESULTS,
+    )
+
+
+    # -----------------------------------------------------
+    # FAILED OR COMPLETED CANCELLATION JOBS
+    # -----------------------------------------------------
+
+    recoverable_cancellation_jobs = Job.objects.filter(
+        contest_id=OuterRef("contest_id"),
+        job_type=Job.JobType.CANCELLATION,
+        status__in=[
+            Job.Status.COMPLETED,
+            Job.Status.FAILED,
+        ],
+    )
+
+    cancellation_participations = (
+        participations.filter(
+            contest__status=Contest.Status.CANCELED,
+        )
+        .annotate(
+            has_recoverable_job=Exists(
+                recoverable_cancellation_jobs,
+            ),
+        )
+        .filter(
+            has_recoverable_job=True,
+        )
+    )
+
+    cancellation_participation_ids = missing_notification_ids(
+        cancellation_participations,
+        scope=Scope.CANCELLATION_NOTIFICATION,
+        contest_path="contest_id",
+        suffix_prefix=":canceled:user:",
+        identifier_path="user_id",
+    )
+
+    run_reconciliation_batch(
+        scope=Scope.CANCELLATION_NOTIFICATION,
+        item_ids=cancellation_participation_ids,
+        handler=send_missing_collective_notification,
+        identifier_name="participation_id",
+        job_type=Job.JobType.CANCELLATION,
     )
 
 

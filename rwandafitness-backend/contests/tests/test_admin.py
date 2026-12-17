@@ -292,7 +292,7 @@ class NotificationJobAdminTests(AdminTestCase):
             self.ma.retry_failed_jobs(self.request(), self.qs)
         self.job.refresh_from_db()
         self.assertEqual(self.job.next_attempt_at, previous)
-        
+
 class ContestConfigurationAdminTests(AdminTestCase):
 
     def setUp(self):
@@ -647,7 +647,7 @@ class ContestConfigurationAdminTests(AdminTestCase):
 
         self.assertTrue(
             Question.objects.filter(pk=question.pk).exists()
-        )        
+        )
 
 
 class SponsorAdminTests(AdminTestCase):
@@ -781,3 +781,685 @@ class SponsorAdminTests(AdminTestCase):
         self.assertTrue(self.sponsor.is_active)
         if response.status_code == 302:
             self.assertEqual(self.sponsor.description, 'Allowed update')
+
+# =========================================================
+# CONTEST CANCELLATION ADMIN
+# =========================================================
+
+class ContestCancellationAdminTests(AdminTestCase):
+
+    def setUp(self):
+        self.ma = self.model_admin(Contest)
+        self.qs = Contest.objects.filter(
+            pk=self.published.pk,
+        )
+
+    def apply_cancellation(self, queryset=None, **overrides):
+        data = {
+            'apply': '1',
+            'confirm': 'on',
+            'reason': 'Administrative cancellation',
+        }
+
+        data.update(overrides)
+
+        if queryset is None:
+            queryset = self.qs
+
+        with patch.object(self.ma, 'message_user'):
+            return self.ma.cancel_selected_contests(
+                self.request(data=data),
+                queryset,
+            )
+
+    # =====================================================
+    # PERMISSIONS
+    # =====================================================
+
+    def test_superuser_can_cancel(self):
+        self.assertTrue(
+            self.ma.has_cancel_permission(self.request())
+        )
+
+        self.assertIn(
+            'cancel_selected_contests',
+            self.ma.get_actions(self.request()),
+        )
+
+    def test_cancellation_requires_both_permissions(self):
+        for permission in (
+            'change_contest',
+            'cancel_contest',
+        ):
+            with self.subTest(permission=permission):
+                request = self.request(
+                    self.staff(permission)
+                )
+
+                self.assertFalse(
+                    self.ma.has_cancel_permission(request)
+                )
+
+                self.assertNotIn(
+                    'cancel_selected_contests',
+                    self.ma.get_actions(request),
+                )
+
+        request = self.request(
+            self.staff(
+                'change_contest',
+                'cancel_contest',
+            )
+        )
+
+        self.assertTrue(
+            self.ma.has_cancel_permission(request)
+        )
+
+        self.assertIn(
+            'cancel_selected_contests',
+            self.ma.get_actions(request),
+        )
+
+    def test_unauthorized_cancellation_is_rejected(self):
+        for user in (
+            create_user(),
+            self.staff('change_contest'),
+            self.staff('cancel_contest'),
+        ):
+            with self.subTest(user=user.pk):
+                with self.assertRaises(PermissionDenied):
+                    self.ma.cancel_selected_contests(
+                        self.request(
+                            user=user,
+                            data={
+                                'apply': '1',
+                                'confirm': 'on',
+                                'reason': 'Unauthorized',
+                            },
+                        ),
+                        self.qs,
+                    )
+
+        self.published.refresh_from_db()
+
+        self.assertEqual(
+            self.published.status,
+            Contest.Status.PUBLISHED,
+        )
+
+    def test_inactive_admin_cannot_cancel(self):
+        self.operator.is_active = False
+
+        self.assertFalse(
+            self.ma.has_cancel_permission(self.request())
+        )
+
+    # =====================================================
+    # SELECTION PROTECTION
+    # =====================================================
+
+    @patch('contests.admin.cancel_contest')
+    def test_multiple_contests_are_rejected(self, service):
+        queryset = Contest.objects.filter(
+            pk__in=[
+                self.draft.pk,
+                self.published.pk,
+            ],
+        )
+
+        self.apply_cancellation(queryset=queryset)
+
+        service.assert_not_called()
+
+    @patch('contests.admin.cancel_contest')
+    def test_empty_selection_is_rejected(self, service):
+        self.apply_cancellation(
+            queryset=Contest.objects.none(),
+        )
+
+        service.assert_not_called()
+
+    @patch('contests.admin.cancel_contest')
+    def test_select_across_is_rejected(self, service):
+        self.apply_cancellation(select_across='1')
+
+        service.assert_not_called()
+
+    # =====================================================
+    # CONFIRMATION FORM
+    # =====================================================
+
+    @patch('contests.admin.cancel_contest')
+    def test_confirmation_form_is_displayed(self, service):
+        response = self.ma.cancel_selected_contests(
+            self.request(),
+            self.qs,
+        )
+
+        self.assertEqual(
+            response.template_name,
+            'admin/contests/contest/confirm_cancellation.html',
+        )
+
+        self.assertEqual(
+            response.context_data['contest'].pk,
+            self.published.pk,
+        )
+
+        form = response.context_data['form']
+
+        self.assertFalse(form.is_bound)
+        self.assertIn('confirm', form.fields)
+        self.assertIn('reason', form.fields)
+
+        service.assert_not_called()
+
+    @patch('contests.admin.cancel_contest')
+    def test_confirmation_is_required(self, service):
+        response = self.apply_cancellation(confirm='')
+
+        self.assertIn(
+            'confirm',
+            response.context_data['form'].errors,
+        )
+
+        service.assert_not_called()
+
+    @patch('contests.admin.cancel_contest')
+    def test_reason_is_required(self, service):
+        for reason in ('', '   '):
+            with self.subTest(reason=reason):
+                response = self.apply_cancellation(
+                    reason=reason,
+                )
+
+                self.assertIn(
+                    'reason',
+                    response.context_data['form'].errors,
+                )
+
+        service.assert_not_called()
+
+    @patch('contests.admin.cancel_contest')
+    def test_reason_maximum_length(self, service):
+        response = self.apply_cancellation(
+            reason='x' * 2001,
+        )
+
+        self.assertIn(
+            'reason',
+            response.context_data['form'].errors,
+        )
+
+        service.assert_not_called()
+
+    # =====================================================
+    # CANCELLATION EXECUTION
+    # =====================================================
+
+    def test_cancellation_delegates_to_service(self):
+        from contests.services.cancellation import (
+            cancel_contest,
+        )
+
+        with patch(
+            'contests.admin.cancel_contest',
+            wraps=cancel_contest,
+        ) as service:
+
+            self.apply_cancellation(
+                reason='  Operational issue  ',
+            )
+
+        service.assert_called_once_with(
+            contest_id=self.published.pk,
+            operator=self.operator,
+            reason='Operational issue',
+        )
+
+        self.published.refresh_from_db()
+
+        self.assertEqual(
+            self.published.status,
+            Contest.Status.CANCELED,
+        )
+
+    def test_cancellation_preserves_participation(self):
+        from .factories import (
+            create_eligible_participation,
+        )
+
+        participation = create_eligible_participation(
+            contest=self.published,
+        )
+
+        original_score = participation.score
+        original_user_id = participation.user_id
+        original_eligibility = participation.is_eligible
+
+        self.apply_cancellation()
+
+        participation.refresh_from_db()
+
+        self.assertEqual(
+            participation.score,
+            original_score,
+        )
+
+        self.assertEqual(
+            participation.user_id,
+            original_user_id,
+        )
+
+        self.assertEqual(
+            participation.is_eligible,
+            original_eligibility,
+        )
+
+        self.assertEqual(
+            participation.contest_id,
+            self.published.pk,
+        )
+
+    def test_cancellation_creates_notification_job(self):
+        self.apply_cancellation()
+
+        job = ContestNotificationJob.objects.get(
+            contest=self.published,
+            job_type=(
+                ContestNotificationJob.JobType.CANCELLATION
+            ),
+        )
+
+        self.assertEqual(
+            job.status,
+            ContestNotificationJob.Status.PENDING,
+        )
+
+        self.assertEqual(job.attempts, 0)
+        self.assertEqual(job.processed_count, 0)
+
+    def test_cancellation_records_audit_information(self):
+        from django.contrib.admin.models import LogEntry
+
+        before = timezone.now()
+
+        self.apply_cancellation(
+            reason='Internal administrative reason',
+        )
+
+        self.published.refresh_from_db()
+
+        self.assertEqual(
+            self.published.canceled_by_id,
+            self.operator.pk,
+        )
+
+        self.assertEqual(
+            self.published.cancellation_reason,
+            'Internal administrative reason',
+        )
+
+        self.assertGreaterEqual(
+            self.published.canceled_at,
+            before,
+        )
+
+        entry = LogEntry.objects.get(
+            user=self.operator,
+            content_type__app_label='contests',
+            content_type__model='contest',
+            object_id=str(self.published.pk),
+        )
+
+        self.assertTrue(entry.is_change())
+
+        self.assertIn(
+            'Contest canceled.',
+            entry.change_message,
+        )
+
+        self.assertNotIn(
+            'Internal administrative reason',
+            entry.change_message,
+        )
+
+    def test_cancellation_removes_featured_status(self):
+        self.qs.update(is_featured=True)
+
+        self.apply_cancellation()
+
+        self.published.refresh_from_db()
+
+        self.assertFalse(
+            self.published.is_featured,
+        )
+
+    # =====================================================
+    # INVALID CONTEST STATES
+    # =====================================================
+
+    @patch('contests.admin.cancel_contest')
+    def test_completed_contest_cannot_be_canceled(
+        self,
+        service,
+    ):
+        self.apply_cancellation(
+            queryset=Contest.objects.filter(
+                pk=self.completed.pk,
+            ),
+        )
+
+        service.assert_not_called()
+
+        self.completed.refresh_from_db()
+
+        self.assertEqual(
+            self.completed.status,
+            Contest.Status.COMPLETED,
+        )
+
+    @patch('contests.admin.cancel_contest')
+    def test_finalized_contest_cannot_be_canceled(
+        self,
+        service,
+    ):
+        from .factories import create_finalized_contest
+
+        contest = create_finalized_contest()
+
+        self.apply_cancellation(
+            queryset=Contest.objects.filter(
+                pk=contest.pk,
+            ),
+        )
+
+        service.assert_not_called()
+
+        contest.refresh_from_db()
+
+        self.assertEqual(
+            contest.status,
+            Contest.Status.COMPLETED,
+        )
+
+        self.assertIsNotNone(
+            contest.results_finalized_at,
+        )
+
+    @patch('contests.admin.cancel_contest')
+    def test_existing_draw_prevents_cancellation(
+        self,
+        service,
+    ):
+        from .factories import create_closed_contest
+
+        contest = create_closed_contest()
+
+        create_draw(contest=contest)
+
+        self.apply_cancellation(
+            queryset=Contest.objects.filter(
+                pk=contest.pk,
+            ),
+        )
+
+        service.assert_not_called()
+
+        contest.refresh_from_db()
+
+        self.assertEqual(
+            contest.status,
+            Contest.Status.CLOSED,
+        )
+
+    def test_repeated_cancellation_preserves_audit(self):
+        self.apply_cancellation(reason='Original reason')
+
+        self.published.refresh_from_db()
+
+        original_date = self.published.canceled_at
+        original_operator = self.published.canceled_by_id
+
+        with patch(
+            'contests.admin.cancel_contest',
+        ) as service:
+
+            self.apply_cancellation(
+                reason='Replacement reason',
+            )
+
+            service.assert_not_called()
+
+        self.published.refresh_from_db()
+
+        self.assertEqual(
+            self.published.canceled_at,
+            original_date,
+        )
+
+        self.assertEqual(
+            self.published.canceled_by_id,
+            original_operator,
+        )
+
+        self.assertEqual(
+            self.published.cancellation_reason,
+            'Original reason',
+        )
+
+        self.assertEqual(
+            ContestNotificationJob.objects.filter(
+                contest=self.published,
+                job_type=(
+                    ContestNotificationJob.JobType.CANCELLATION
+                ),
+            ).count(),
+            1,
+        )
+
+    # =====================================================
+    # CANCELED CONTEST PROTECTION
+    # =====================================================
+
+    def test_cancellation_metadata_is_readonly(self):
+        self.apply_cancellation()
+
+        self.published.refresh_from_db()
+
+        fields = self.ma.get_readonly_fields(
+            self.request(),
+            self.published,
+        )
+
+        self.assertTrue(
+            {
+                'status',
+                'canceled_at',
+                'canceled_by',
+                'cancellation_reason',
+                'is_featured',
+            }.issubset(fields)
+        )
+
+        self.assertNotIn('cover_image', fields)
+
+    def test_canceled_contest_cannot_be_republished(self):
+        self.apply_cancellation()
+
+        with patch.object(self.ma, 'message_user'):
+            self.ma.publish_selected_contests(
+                self.request(),
+                self.qs,
+            )
+
+        self.published.refresh_from_db()
+
+        self.assertEqual(
+            self.published.status,
+            Contest.Status.CANCELED,
+        )
+
+    def test_canceled_contest_cannot_be_deleted(self):
+        self.apply_cancellation()
+
+        self.published.refresh_from_db()
+
+        self.assertFalse(
+            self.ma.has_delete_permission(
+                self.request(),
+                self.published,
+            )
+        )
+
+    def test_stale_form_cannot_feature_canceled_contest(self):
+        stale = Contest.objects.get(
+            pk=self.published.pk,
+        )
+
+        original_title = stale.title
+
+        self.apply_cancellation()
+
+        stale.title = 'Unauthorized title'
+        stale.is_featured = True
+        stale.status = Contest.Status.PUBLISHED
+
+        self.ma.save_model(
+            self.request(),
+            stale,
+            Mock(
+                changed_data=[
+                    'title',
+                    'is_featured',
+                    'status',
+                ],
+            ),
+            True,
+        )
+
+        stale.refresh_from_db()
+
+        self.assertEqual(
+            stale.status,
+            Contest.Status.CANCELED,
+        )
+
+        self.assertEqual(
+            stale.title,
+            original_title,
+        )
+
+        self.assertFalse(stale.is_featured)
+
+    def test_canceled_job_cannot_be_retried(self):
+        job = create_notification_job(
+            contest=self.published,
+            status=ContestNotificationJob.Status.FAILED,
+            attempts=2,
+            consecutive_failures=1,
+            started_at=timezone.now()-timedelta(minutes=5),
+            next_attempt_at=timezone.now()+timedelta(hours=1),
+        )
+
+        self.apply_cancellation()
+
+        job.refresh_from_db()
+
+        self.assertEqual(
+            job.status,
+            ContestNotificationJob.Status.CANCELED,
+        )
+
+        previous = job.next_attempt_at
+
+        job_admin = self.model_admin(
+            ContestNotificationJob,
+        )
+
+        with patch.object(job_admin, 'message_user'):
+            job_admin.retry_failed_jobs(
+                self.request(),
+                ContestNotificationJob.objects.filter(
+                    pk=job.pk,
+                ),
+            )
+
+        job.refresh_from_db()
+
+        self.assertEqual(
+            job.status,
+            ContestNotificationJob.Status.CANCELED,
+        )
+
+        self.assertEqual(job.next_attempt_at, previous)
+        self.assertEqual(job.attempts, 2)
+
+    # =====================================================
+    # REAL ADMIN HTTP REQUESTS
+    # =====================================================
+
+    def test_admin_http_cancellation_workflow(self):
+        from django.contrib.admin.helpers import (
+            ACTION_CHECKBOX_NAME,
+        )
+        from django.urls import reverse
+
+        self.client.force_login(self.operator)
+
+        url = reverse(
+            'admin:contests_contest_changelist',
+        )
+
+        payload = {
+            'action': 'cancel_selected_contests',
+            ACTION_CHECKBOX_NAME: str(self.published.pk),
+            'select_across': '0',
+        }
+
+        response = self.client.post(
+            url,
+            {
+                **payload,
+                'index': '0',
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertTemplateUsed(
+            response,
+            'admin/contests/contest/confirm_cancellation.html',
+        )
+
+        self.published.refresh_from_db()
+
+        self.assertEqual(
+            self.published.status,
+            Contest.Status.PUBLISHED,
+        )
+
+        response = self.client.post(
+            url,
+            {
+                **payload,
+                'apply': 'Cancel contest',
+                'confirm': 'on',
+                'reason': 'HTTP cancellation test',
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+
+        self.published.refresh_from_db()
+
+        self.assertEqual(
+            self.published.status,
+            Contest.Status.CANCELED,
+        )
+
+        self.assertEqual(
+            self.published.cancellation_reason,
+            'HTTP cancellation test',
+        )

@@ -21,16 +21,20 @@ from contests.services.notifications import (
     validate_finalized_results,
     notify_contest_participation,
     notify_contest_closed,
+    notify_contest_canceled,
     notify_contest_winner,
     notify_contest_results,
     notify_contest_prize_delivered,
     notify_contest_winner_disqualified,
 )
 
+from contests.services.cancellation import cancel_contest
+
 from notifications.models import Notification
 
 from .factories import (
     create_user,
+    create_admin,
     create_contest,
     create_open_contest,
     create_expired_contest,
@@ -2132,4 +2136,147 @@ class NotificationTimestampTests(ContestNotificationTestCase):
         self.contest.save(update_fields=["results_finalized_at"])
         _, created = notify_contest_results(participation=self.participation)
         self.assertTrue(created)
+
+# =========================================================
+# CONTEST CANCELLATION NOTIFICATIONS
+# =========================================================
+
+class CancellationNotificationTests(ContestNotificationTestCase):
+
+    def make_canceled_participation(self, contest=None, **overrides):
+        if contest is None:
+            contest = create_open_contest()
+        defaults = {"contest": contest, "user": self.user}
+        defaults.update(overrides)
+        participation = create_participation(**defaults)
+        participation.contest = cancel_contest(
+            contest_id=contest.pk,
+            operator=create_admin(),
+            reason="Confidential internal cancellation reason",
+        )
+        return participation
+
+    def test_cancellation_notification_before_end(self):
+        participation = self.make_canceled_participation()
+        contest = participation.contest
+        self.assertGreater(contest.ends_at, timezone.now())
+        notification = self.assert_notification(
+            notify_contest_canceled(participation=participation),
+            user=self.user,
+            notification_type="contest_canceled",
+            title="Contest canceled",
+            link="/my-participations",
+            key=f"contest:{contest.pk}:canceled:user:{self.user.pk}",
+        )
+        self.assertIn(contest.title, notification.message)
+        self.assertFalse(notification.is_read)
+        self.assertIsNone(notification.read_at)
+
+    def test_internal_reason_is_not_disclosed(self):
+        participation = self.make_canceled_participation()
+        notification, _ = notify_contest_canceled(participation=participation)
+        for value in (notification.title, notification.message, notification.link):
+            self.assertNotIn(participation.contest.cancellation_reason, value)
+
+    def test_closed_then_canceled_contest_is_notified(self):
+        participation = self.make_canceled_participation(create_closed_contest())
+        _, created = notify_contest_canceled(participation=participation)
+        self.assertTrue(created)
+
+    def test_non_canceled_contests_are_rejected(self):
+        for factory in (create_contest, create_open_contest,
+                        create_closed_contest, create_completed_contest):
+            with self.subTest(factory=factory.__name__):
+                participation = create_participation(contest=factory())
+                self.assert_error("contest_not_canceled", notify_contest_canceled,
+                                  participation=participation)
+        self.assert_no_notifications()
+
+    def test_unsaved_participation_is_rejected(self):
+        self.assert_error("invalid_instance", notify_contest_canceled,
+                          participation=Participation())
+        self.assert_no_notifications()
+
+    def test_rules_not_accepted_is_rejected(self):
+        participation = self.make_canceled_participation(
+            accepted_rules=False, is_eligible=False)
+        self.assert_error("rules_not_accepted", notify_contest_canceled,
+                          participation=participation)
+        self.assert_no_notifications()
+
+    def test_ineligible_participant_is_notified(self):
+        participation = self.make_canceled_participation(score=2)
+        self.assertFalse(participation.is_eligible)
+        _, created = notify_contest_canceled(participation=participation)
+        self.assertTrue(created)
+
+    def test_inactive_user_is_skipped(self):
+        participation = self.make_canceled_participation()
+        self.deactivate_user()
+        participation.refresh_from_db()
+        self.assertEqual(notify_contest_canceled(participation=participation),
+                         (None, False))
+        self.assert_no_notifications()
+
+    def test_retry_preserves_read_status_and_is_idempotent(self):
+        participation = self.make_canceled_participation()
+        first, created = notify_contest_canceled(participation=participation)
+        self.assertTrue(created)
+        first.is_read = True
+        first.read_at = timezone.now()
+        first.save(update_fields=["is_read", "read_at"])
+        second, created = notify_contest_canceled(participation=participation)
+        self.assertFalse(created)
+        self.assertEqual(first.pk, second.pk)
+        self.assertTrue(second.is_read)
+        self.assertEqual(first.read_at, second.read_at)
+        self.assertEqual(Notification.objects.count(), 1)
+
+    def test_different_users_have_distinct_keys(self):
+        first = self.make_canceled_participation()
+        second = create_participation(contest=first.contest)
+        a, _ = notify_contest_canceled(participation=first)
+        b, _ = notify_contest_canceled(participation=second)
+        self.assertNotEqual(a.user_id, b.user_id)
+        self.assertNotEqual(a.deduplication_key, b.deduplication_key)
+        self.assertEqual(Notification.objects.count(), 2)
+
+    def test_same_user_in_different_contests_has_distinct_keys(self):
+        first = self.make_canceled_participation()
+        second = self.make_canceled_participation()
+        a, _ = notify_contest_canceled(participation=first)
+        b, _ = notify_contest_canceled(participation=second)
+        self.assertEqual(a.user_id, b.user_id)
+        self.assertNotEqual(a.deduplication_key, b.deduplication_key)
+        self.assertEqual(Notification.objects.count(), 2)
+
+    def test_existing_notifications_are_preserved(self):
+        contest = create_closed_contest()
+        participation = create_participation(contest=contest, user=self.user)
+        original, _ = notify_contest_participation(participation=participation)
+        closure, _ = notify_contest_closed(participation=participation)
+        participation.contest = cancel_contest(
+            contest_id=contest.pk, operator=create_admin(), reason="Internal reason")
+        canceled, created = notify_contest_canceled(participation=participation)
+        self.assertTrue(created)
+        self.assertEqual(Notification.objects.count(), 3)
+        self.assertEqual(len({original.deduplication_key, closure.deduplication_key,
+                              canceled.deduplication_key}), 3)
+        for previous in (original, closure):
+            message = previous.message
+            previous.refresh_from_db()
+            self.assertEqual(previous.message, message)
+
+    def test_conflicting_key_is_rejected(self):
+        participation = self.make_canceled_participation()
+        Notification.objects.create(
+            user=create_user(), notification_type="contest_canceled",
+            title="Conflicting notification",
+            deduplication_key=(f"contest:{participation.contest_id}:"
+                               f"canceled:user:{self.user.pk}"),
+        )
+        self.assert_error("notification_key_conflict", notify_contest_canceled,
+                          participation=participation)
+        self.assertEqual(Notification.objects.count(), 1)
+        self.assertFalse(Notification.objects.filter(user=self.user).exists())
 

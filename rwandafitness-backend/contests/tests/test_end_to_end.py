@@ -22,6 +22,8 @@ from contests.models import (
     Winner,
 )
 
+from contests.services.cancellation import cancel_contest
+from contests.services.notifications import notify_contest_canceled
 from contests.services.publication import publish_contest
 from contests.services.closure import close_contest
 from contests.services.draw import perform_contest_draw
@@ -283,11 +285,11 @@ class ContestEndToEndTests(APITransactionTestCase):
 
     def assert_collective_notifications(self, job_type):
 
-        key_builder = (
-            self.closure_key
-            if job_type == Job.JobType.CLOSURE
-            else self.results_key
-        )
+        key_builder = {
+            Job.JobType.CLOSURE: self.closure_key,
+            Job.JobType.RESULTS: self.results_key,
+            Job.JobType.CANCELLATION: self.cancellation_key,
+        }[job_type]
 
         for user in self.users:
 
@@ -1386,3 +1388,128 @@ class ContestEndToEndTests(APITransactionTestCase):
             self.assert_final_statistics(
                 disqualified_count=1,
             )
+    # =====================================================
+    # CANCELLATION LIFECYCLE
+    # =====================================================
+
+    def cancellation_key(self, user):
+        return f"contest:{self.contest.pk}:canceled:user:{user.pk}"
+
+    def cancel(self):
+        self.contest = cancel_contest(
+            contest_id=self.contest.pk,
+            operator=self.admin,
+            reason="Confidential cancellation reason",
+        )
+        self.assertEqual(self.contest.status, Contest.Status.CANCELED)
+        self.assertEqual(self.contest.canceled_by_id, self.admin.pk)
+        self.assertIsNotNone(self.contest.canceled_at)
+        self.assertEqual(self.contest.cancellation_reason,
+                         "Confidential cancellation reason")
+        self.assertFalse(self.contest.is_featured)
+        return self.get_job(Job.JobType.CANCELLATION)
+
+    def assert_canceled_lifecycle(self):
+        self.anonymous()
+        for name in ("contest-detail", "contest-winners"):
+            response = self.client.get(self.url(name))
+            self.assertEqual(response.status_code, 404, response.data)
+
+        for participation in self.participations:
+            personal = self.personal(participation.user)
+            response = self.client.get(reverse("contests:my-participation-list"))
+            self.assertEqual(response.status_code, 200, response.data)
+            self.assertEqual(response.data["count"], 1)
+            for row in (personal, response.data["results"][0]):
+                self.assertEqual(row["id"], participation.pk)
+                self.assertEqual(row["contest_status"], Contest.Status.CANCELED)
+                for field in ("results_available", "draw_completed", "results_are_finalized"):
+                    self.assertFalse(row[field], field)
+                for field in ("score", "score_percentage", "is_eligible", "has_won",
+                              "winner", "results_finalized_at"):
+                    self.assertIsNone(row[field], field)
+                for field in ("cancellation_reason", "canceled_by", "canceled_by_id", "canceled_at"):
+                    self.assertNotIn(field, row)
+            notification = self.assert_notification(
+                user=participation.user, key=self.cancellation_key(participation.user))
+            self.assertEqual(notification.notification_type, "contest_canceled")
+            self.assertEqual(notification.link, "/my-participations")
+            self.assertNotIn("Confidential cancellation reason", notification.message)
+            self.assert_notification(user=participation.user,
+                                     key=self.participation_key(participation))
+        self.assertFalse(ContestDraw.objects.filter(contest=self.contest).exists())
+        self.assertFalse(Winner.objects.filter(draw__contest=self.contest).exists())
+        self.assertFalse(self.contest.notification_jobs.filter(job_type=Job.JobType.RESULTS).exists())
+
+    def test_cancellation_before_closure_lifecycle(self):
+        self.publish_and_participate()
+        original = list(Participation.objects.filter(contest=self.contest).order_by("pk").values())
+        self.assertGreater(self.contest.ends_at, timezone.now())
+        job = self.cancel()
+        self.assertEqual(job.status, Job.Status.PENDING)
+        self.assertEqual(job.attempts, 0)
+        self.assertFalse(Notification.objects.filter(notification_type="contest_canceled").exists())
+        job = self.complete_job(Job.JobType.CANCELLATION)
+        self.assertEqual(job.created_count, 3)
+        self.assertEqual(job.attempts, 2)
+        self.assert_canceled_lifecycle()
+        self.assertEqual(list(Participation.objects.filter(contest=self.contest).order_by("pk").values()), original)
+        self.assertFalse(self.contest.notification_jobs.filter(job_type=Job.JobType.CLOSURE).exists())
+        snapshot = Job.objects.filter(pk=job.pk).values().get()
+        metadata = (self.contest.canceled_at, self.contest.canceled_by_id, self.contest.cancellation_reason)
+        repeated = cancel_contest(contest_id=self.contest.pk, operator=create_admin(), reason="Different reason")
+        self.assertEqual((repeated.canceled_at, repeated.canceled_by_id, repeated.cancellation_reason), metadata)
+        self.assertEqual(Job.objects.filter(pk=job.pk).values().get(), snapshot)
+        self.assertEqual(self.contest.notification_jobs.filter(job_type=Job.JobType.CANCELLATION).count(), 1)
+
+    def test_cancellation_after_partial_closure_lifecycle(self):
+        self.publish_and_participate()
+        with patch("django.utils.timezone.now", return_value=self.contest.draw_at + timedelta(minutes=1)):
+            self.close()
+            closure = process_notification_job(job_id=self.get_job(Job.JobType.CLOSURE).pk, batch_size=2)
+            self.assertEqual(closure.status, Job.Status.PENDING)
+            self.assertEqual(closure.processed_count, 2)
+            self.cancel()
+            closure.refresh_from_db()
+            self.assertEqual(closure.status, Job.Status.CANCELED)
+            self.assertEqual(closure.processed_count, 2)
+            self.assertEqual(closure.attempts, 1)
+            self.assertIsNone(closure.completed_at)
+            snapshot = Job.objects.filter(pk=closure.pk).values().get()
+            process_notification_job(job_id=closure.pk, batch_size=2)
+            reconcile_collective_notifications()
+            self.assertEqual(Job.objects.filter(pk=closure.pk).values().get(), snapshot)
+            self.assertEqual(Notification.objects.filter(notification_type="contest_closed").count(), 2)
+            self.complete_job(Job.JobType.CANCELLATION)
+            self.assert_canceled_lifecycle()
+            with self.assertRaises(ValidationError) as error:
+                perform_contest_draw(contest_id=self.contest.pk, performed_by=self.admin, notes="Forbidden draw")
+            self.assertEqual(error.exception.code, "invalid_contest_status")
+
+    def test_cancellation_notification_failure_and_recovery_lifecycle(self):
+        self.publish_and_participate()
+        job = self.cancel()
+        def failing_notification(*, participation):
+            notify_contest_canceled(participation=participation)
+            raise RuntimeError("Simulated cancellation notification failure")
+
+        with patch("contests.services.cancellation.notify_contest_canceled", side_effect=failing_notification):
+            with self.assertLogs("contests.services.notification_jobs", level="ERROR"):
+                job = process_notification_job(job_id=job.pk, batch_size=2)
+        self.assertEqual(job.status, Job.Status.FAILED)
+        self.assertEqual(job.processed_count, 0)
+        self.assertEqual(job.consecutive_failures, 1)
+        self.assertFalse(Notification.objects.filter(notification_type="contest_canceled").exists())
+        snapshot = Job.objects.filter(pk=job.pk).values().get()
+        reconcile_collective_notifications()
+        self.assertEqual(Job.objects.filter(pk=job.pk).values().get(), snapshot)
+        ids = {user.pk: self.assert_notification(user=user, key=self.cancellation_key(user)).pk for user in self.users}
+        with patch("django.utils.timezone.now", return_value=job.next_attempt_at + timedelta(seconds=1)):
+            job = self.complete_job(Job.JobType.CANCELLATION)
+            self.assertEqual(job.created_count, 0)
+            self.assertEqual(job.existing_count, 3)
+            self.assertEqual(job.consecutive_failures, 0)
+            self.assertEqual(job.last_error, "")
+            self.assert_canceled_lifecycle()
+            for user in self.users:
+                self.assertEqual(self.assert_notification(user=user, key=self.cancellation_key(user)).pk, ids[user.pk])

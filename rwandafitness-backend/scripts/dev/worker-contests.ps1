@@ -1,3 +1,4 @@
+
 param(
     [ValidateRange(1, 10)]
     [int]$Concurrency = 2
@@ -23,6 +24,17 @@ try {
     Write-Host "`nChecking configuration..." -ForegroundColor Yellow
 
     $Preflight = @'
+import os
+
+os.environ.setdefault(
+    "DJANGO_SETTINGS_MODULE",
+    "config.settings",
+)
+
+import django
+
+django.setup()
+
 from django.db import connection
 from django.conf import settings
 
@@ -38,11 +50,13 @@ if not getattr(settings, "CONTESTS_AUTOMATION_ENABLED", False):
 print("Worker configuration is valid.")
 '@
 
-    & $Python manage.py shell -c $Preflight
+    $Preflight | & $Python -
 
     if ($LASTEXITCODE -ne 0) {
         throw "Worker configuration check failed."
     }
+
+    Write-Host "`nChecking migrations..." -ForegroundColor Yellow
 
     & $Python manage.py migrate --check
 

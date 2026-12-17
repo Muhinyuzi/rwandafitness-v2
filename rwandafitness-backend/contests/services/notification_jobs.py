@@ -8,11 +8,15 @@ from django.db import transaction
 from django.utils import timezone
 
 from contests.models import Contest, ContestNotificationJob
+
 from contests.services.closure import (
     process_contest_closure_notifications,
 )
 from contests.services.results import (
     process_contest_results_notifications,
+)
+from contests.services.cancellation import (
+    process_contest_cancellation_notifications,
 )
 
 
@@ -41,12 +45,36 @@ def validate_job_contest(
 ) -> None:
 
     if job_type not in Job.JobType.values:
+
         raise ValidationError(
             "Invalid notification job type.",
             code="invalid_job_type",
         )
 
+    # -----------------------------------------------------
+    # CANCELLATION
+    # -----------------------------------------------------
+
+    # Cancellation notifications can be sent before
+    # the original contest end date.
+
+    if job_type == Job.JobType.CANCELLATION:
+
+        if contest.status != Contest.Status.CANCELED:
+
+            raise ValidationError(
+                "The contest has not been canceled.",
+                code="contest_not_canceled",
+            )
+
+        return
+
+    # -----------------------------------------------------
+    # CLOSURE AND OFFICIAL RESULTS
+    # -----------------------------------------------------
+
     if contest.ends_at > timezone.now():
+
         raise ValidationError(
             "The contest has not ended.",
             code="contest_not_ended",
@@ -58,17 +86,52 @@ def validate_job_contest(
             Contest.Status.CLOSED,
             Contest.Status.COMPLETED,
         ):
+
             raise ValidationError(
                 "The contest has not been closed.",
                 code="contest_not_closed",
             )
 
-    elif not contest.results_are_finalized:
+    elif job_type == Job.JobType.RESULTS:
+
+        if not contest.results_are_finalized:
+
+            raise ValidationError(
+                "Official results have not been finalized.",
+                code="results_not_finalized",
+            )
+
+
+# =========================================================
+# PROCESSOR SELECTION
+# =========================================================
+
+def get_notification_job_processor(
+    job_type: str,
+):
+
+    processors = {
+        Job.JobType.CLOSURE: (
+            process_contest_closure_notifications
+        ),
+        Job.JobType.RESULTS: (
+            process_contest_results_notifications
+        ),
+        Job.JobType.CANCELLATION: (
+            process_contest_cancellation_notifications
+        ),
+    }
+
+    processor = processors.get(job_type)
+
+    if processor is None:
 
         raise ValidationError(
-            "Official results have not been finalized.",
-            code="results_not_finalized",
+            "Invalid notification job type.",
+            code="invalid_job_type",
         )
+
+    return processor
 
 
 # =========================================================
@@ -87,6 +150,7 @@ def create_notification_job(
     # 2. ContestNotificationJob
 
     try:
+
         contest = (
             Contest.objects
             .select_for_update()
@@ -94,6 +158,7 @@ def create_notification_job(
         )
 
     except Contest.DoesNotExist as exc:
+
         raise ValidationError(
             "Contest not found.",
             code="contest_not_found",
@@ -152,7 +217,6 @@ def get_retry_delay(
     )
 
     return timedelta(seconds=seconds)
-
 
 
 # =========================================================
@@ -246,7 +310,6 @@ def validate_batch_result(
         )
 
 
-
 # =========================================================
 # TRANSACTIONAL LOCKING
 # =========================================================
@@ -266,6 +329,7 @@ def lock_notification_job(
     """
 
     if not transaction.get_connection().in_atomic_block:
+
         raise RuntimeError(
             "Notification job locking requires "
             "an active transaction."
@@ -275,6 +339,7 @@ def lock_notification_job(
     # a notification job row lock.
 
     try:
+
         contest_id = (
             Job.objects
             .values_list("contest_id", flat=True)
@@ -282,6 +347,7 @@ def lock_notification_job(
         )
 
     except Job.DoesNotExist as exc:
+
         raise ValidationError(
             "Notification job not found.",
             code="job_not_found",
@@ -290,6 +356,7 @@ def lock_notification_job(
     # Always lock the parent contest first.
 
     try:
+
         contest = (
             Contest.objects
             .select_for_update()
@@ -297,6 +364,7 @@ def lock_notification_job(
         )
 
     except Contest.DoesNotExist as exc:
+
         raise ValidationError(
             "Contest not found.",
             code="contest_not_found",
@@ -309,6 +377,7 @@ def lock_notification_job(
     # an unexpected change of the job association.
 
     try:
+
         job = (
             Job.objects
             .select_for_update()
@@ -319,6 +388,7 @@ def lock_notification_job(
         )
 
     except Job.DoesNotExist as exc:
+
         raise ValidationError(
             "Notification job not found or modified.",
             code="job_not_found",
@@ -344,23 +414,26 @@ def process_notification_job(
 
     A failed batch is rolled back while retry metadata
     is preserved by the outer transaction.
+
+    Completed and canceled jobs are terminal.
     """
 
     # -----------------------------------------------------
-    # Validate batch size
+    # VALIDATE BATCH SIZE
     # -----------------------------------------------------
 
     if (
         type(batch_size) is not int
         or not 1 <= batch_size <= MAX_BATCH_SIZE
     ):
+
         raise ValidationError(
             "Invalid batch size.",
             code="invalid_batch_size",
         )
 
     # -----------------------------------------------------
-    # Acquire locks in a consistent order
+    # ACQUIRE LOCKS IN A CONSISTENT ORDER
     # -----------------------------------------------------
 
     contest, job = lock_notification_job(
@@ -370,17 +443,65 @@ def process_notification_job(
     now = timezone.now()
 
     # -----------------------------------------------------
-    # Check whether processing is required
+    # CHECK WHETHER PROCESSING IS REQUIRED
     # -----------------------------------------------------
 
-    if (
-        job.status == Job.Status.COMPLETED
-        or job.next_attempt_at > now
+    if job.status in (
+        Job.Status.COMPLETED,
+        Job.Status.CANCELED,
     ):
+
         return job
 
     # -----------------------------------------------------
-    # Record processing attempt
+    # STOP OBSOLETE JOBS
+    # -----------------------------------------------------
+
+    # Defensive protection for obsolete jobs associated
+    # with a canceled contest, including historical data.
+
+    if (
+        contest.status == Contest.Status.CANCELED
+        and job.job_type in (
+            Job.JobType.CLOSURE,
+            Job.JobType.RESULTS,
+        )
+    ):
+
+        job.status = Job.Status.CANCELED
+
+        job.completed_at = None
+
+        job.save(
+            update_fields=[
+                "status",
+                "completed_at",
+                "updated_at",
+            ]
+        )
+
+        committed_job_id = job.pk
+
+        transaction.on_commit(
+            lambda: logger.info(
+                "Obsolete contest notification job canceled: "
+                "job_id=%s",
+                committed_job_id,
+            )
+        )
+
+        return job
+
+    # -----------------------------------------------------
+    # RESPECT RETRY SCHEDULE
+    # -----------------------------------------------------
+
+    if job.next_attempt_at > now:
+
+        return job
+
+    # -----------------------------------------------------
+    # RECORD PROCESSING ATTEMPT
     # -----------------------------------------------------
 
     job.attempts += 1
@@ -399,7 +520,7 @@ def process_notification_job(
     )
 
     # -----------------------------------------------------
-    # Process notification batch
+    # PROCESS NOTIFICATION BATCH
     # -----------------------------------------------------
 
     try:
@@ -419,10 +540,8 @@ def process_notification_job(
                 job_type=job.job_type,
             )
 
-            processor = (
-                process_contest_closure_notifications
-                if job.job_type == Job.JobType.CLOSURE
-                else process_contest_results_notifications
+            processor = get_notification_job_processor(
+                job.job_type,
             )
 
             result = processor(
@@ -440,7 +559,7 @@ def process_notification_job(
             )
 
     # -----------------------------------------------------
-    # Failure handling
+    # FAILURE HANDLING
     # -----------------------------------------------------
 
     except Exception as exc:
@@ -479,7 +598,7 @@ def process_notification_job(
         return job
 
     # -----------------------------------------------------
-    # Update successful batch progress
+    # UPDATE SUCCESSFUL BATCH PROGRESS
     # -----------------------------------------------------
 
     job.last_participation_id = result[
@@ -492,6 +611,7 @@ def process_notification_job(
         "existing_count",
         "skipped_count",
     ):
+
         setattr(
             job,
             field,
@@ -505,7 +625,7 @@ def process_notification_job(
     job.next_attempt_at = timezone.now()
 
     # -----------------------------------------------------
-    # Determine final batch status
+    # DETERMINE FINAL BATCH STATUS
     # -----------------------------------------------------
 
     if result["has_more"]:
@@ -519,7 +639,7 @@ def process_notification_job(
         job.completed_at = timezone.now()
 
     # -----------------------------------------------------
-    # Persist job progress
+    # PERSIST JOB PROGRESS
     # -----------------------------------------------------
 
     job.save(
@@ -539,11 +659,13 @@ def process_notification_job(
     )
 
     # -----------------------------------------------------
-    # Log only after successful transaction commit
+    # LOG ONLY AFTER SUCCESSFUL TRANSACTION COMMIT
     # -----------------------------------------------------
 
     committed_job_id = job.pk
+
     committed_status = job.status
+
     committed_count = job.processed_count
 
     transaction.on_commit(

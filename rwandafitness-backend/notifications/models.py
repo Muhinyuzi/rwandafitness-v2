@@ -29,6 +29,10 @@ class Notification(models.Model):
             "Contest closed",
         ),
         (
+            "contest_canceled",
+            "Contest canceled",
+        ),
+        (
             "contest_winner",
             "Contest winner",
         ),

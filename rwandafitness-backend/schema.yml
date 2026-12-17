@@ -884,6 +884,12 @@ paths:
           - rw
           default: en
         description: 'Content language: English (en) or Kinyarwanda (rw).'
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
       tags:
       - Contests
       security:
@@ -893,14 +899,48 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/MyParticipation'
+                $ref: '#/components/schemas/PaginatedMyParticipationList'
           description: ''
         '401':
           description: Authentication required.
         '403':
           description: Permission denied.
+  /api/contests/winners/:
+    get:
+      operationId: contests_winners_list
+      description: Returns completed contests with officially published winners. Results
+        are paginated and ordered by contest closing date. Winner names are partially
+        masked. Private participant information is never included. Contests without
+        publicly published winners are excluded.
+      summary: List official contest winners
+      parameters:
+      - in: query
+        name: lang
+        schema:
+          type: string
+          enum:
+          - en
+          - rw
+          default: en
+        description: 'Content language: English (en) or Kinyarwanda (rw).'
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - Contests
+      security:
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedContestWinnersList'
+          description: ''
   /api/gyms/:
     get:
       operationId: gyms_list
@@ -1223,7 +1263,11 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoachDashboardResponse'
+          description: ''
   /api/requests/create/:
     post:
       operationId: requests_create_create
@@ -1259,7 +1303,11 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestsStatsResponse'
+          description: ''
   /api/reviews/:
     get:
       operationId: reviews_list
@@ -1381,6 +1429,7 @@ components:
           readOnly: true
         cover_image_url:
           type: string
+          nullable: true
           readOnly: true
         category:
           $ref: '#/components/schemas/CategoryEnum'
@@ -1419,6 +1468,7 @@ components:
           readOnly: true
         cover_image_url:
           type: string
+          nullable: true
           readOnly: true
         category:
           $ref: '#/components/schemas/CategoryEnum'
@@ -1470,6 +1520,18 @@ components:
       required:
       - id
       - text
+    CoachDashboardResponse:
+      type: object
+      properties:
+        stats:
+          $ref: '#/components/schemas/RequestsStatsResponse'
+        recent_requests:
+          type: array
+          items:
+            $ref: '#/components/schemas/CoachingRequest'
+      required:
+      - recent_requests
+      - stats
     CoachGalleryImage:
       type: object
       properties:
@@ -1481,6 +1543,7 @@ components:
           format: uri
         image_url:
           type: string
+          nullable: true
           readOnly: true
         caption:
           type: string
@@ -1541,6 +1604,7 @@ components:
           nullable: true
         photo_url:
           type: string
+          nullable: true
           readOnly: true
         available_online:
           type: boolean
@@ -1666,13 +1730,14 @@ components:
           type: string
         status:
           allOf:
-          - $ref: '#/components/schemas/Status02aEnum'
+          - $ref: '#/components/schemas/CoachingRequestStatusEnum'
           readOnly: true
         has_review:
-          type: string
+          type: boolean
           readOnly: true
         review_id:
-          type: string
+          type: integer
+          nullable: true
           readOnly: true
         created_at:
           type: string
@@ -1713,7 +1778,19 @@ components:
       type: object
       properties:
         status:
-          $ref: '#/components/schemas/Status02aEnum'
+          $ref: '#/components/schemas/CoachingRequestStatusEnum'
+    CoachingRequestStatusEnum:
+      enum:
+      - pending
+      - accepted
+      - rejected
+      - completed
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `accepted` - Accepted
+        * `rejected` - Rejected
+        * `completed` - Completed
     ConfirmSubscription:
       type: object
       properties:
@@ -2249,7 +2326,7 @@ components:
           type: integer
           readOnly: true
         role:
-          $ref: '#/components/schemas/RoleBc2Enum'
+          $ref: '#/components/schemas/ContestSponsorRoleEnum'
         display_order:
           type: integer
           maximum: 2147483647
@@ -2261,6 +2338,16 @@ components:
       required:
       - id
       - sponsor
+    ContestSponsorRoleEnum:
+      enum:
+      - main
+      - partner
+      - prize
+      type: string
+      description: |-
+        * `main` - Main Sponsor
+        * `partner` - Partner
+        * `prize` - Prize Sponsor
     ContestSponsorStatistics:
       type: object
       properties:
@@ -2305,7 +2392,7 @@ components:
           readOnly: true
         role:
           allOf:
-          - $ref: '#/components/schemas/RoleBc2Enum'
+          - $ref: '#/components/schemas/ContestSponsorRoleEnum'
           readOnly: true
         is_active:
           type: boolean
@@ -2538,6 +2625,7 @@ components:
           nullable: true
         cover_image_url:
           type: string
+          nullable: true
           readOnly: true
         instagram:
           oneOf:
@@ -2620,6 +2708,7 @@ components:
           type: boolean
         photo_url:
           type: string
+          nullable: true
           readOnly: true
       required:
       - full_name
@@ -2636,6 +2725,7 @@ components:
           format: uri
         image_url:
           type: string
+          nullable: true
           readOnly: true
         caption:
           type: string
@@ -2693,7 +2783,7 @@ components:
           type: string
           maxLength: 20
         role:
-          $ref: '#/components/schemas/RoleC22Enum'
+          $ref: '#/components/schemas/UserRoleEnum'
         is_active:
           type: boolean
           title: Active
@@ -2936,6 +3026,7 @@ components:
       - review
       - contest_participation
       - contest_closed
+      - contest_canceled
       - contest_winner
       - contest_winner_disqualified
       - contest_results
@@ -2950,11 +3041,58 @@ components:
         * `review` - Review
         * `contest_participation` - Contest participation
         * `contest_closed` - Contest closed
+        * `contest_canceled` - Contest canceled
         * `contest_winner` - Contest winner
         * `contest_winner_disqualified` - Contest winner disqualified
         * `contest_results` - Contest results
         * `contest_prize_delivered` - Contest prize delivered
         * `system` - System
+    PaginatedContestWinnersList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContestWinners'
+    PaginatedMyParticipationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyParticipation'
     ParticipationResult:
       type: object
       properties:
@@ -3022,7 +3160,7 @@ components:
       type: object
       properties:
         status:
-          $ref: '#/components/schemas/Status02aEnum'
+          $ref: '#/components/schemas/CoachingRequestStatusEnum'
     Prize:
       type: object
       properties:
@@ -3180,7 +3318,7 @@ components:
           type: string
           maxLength: 20
         role:
-          $ref: '#/components/schemas/RoleC22Enum'
+          $ref: '#/components/schemas/UserRoleEnum'
         password:
           type: string
           writeOnly: true
@@ -3205,6 +3343,30 @@ components:
       - password
       - password_confirm
       - username
+    RequestsStatsResponse:
+      type: object
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        pending:
+          type: integer
+          minimum: 0
+        accepted:
+          type: integer
+          minimum: 0
+        rejected:
+          type: integer
+          minimum: 0
+        completed:
+          type: integer
+          minimum: 0
+      required:
+      - accepted
+      - completed
+      - pending
+      - rejected
+      - total
     ResetPassword:
       type: object
       properties:
@@ -3288,26 +3450,6 @@ components:
       - rating
       - request
       - updated_at
-    RoleBc2Enum:
-      enum:
-      - main
-      - partner
-      - prize
-      type: string
-      description: |-
-        * `main` - Main Sponsor
-        * `partner` - Partner
-        * `prize` - Prize Sponsor
-    RoleC22Enum:
-      enum:
-      - admin
-      - coach
-      - client
-      type: string
-      description: |-
-        * `admin` - Admin
-        * `coach` - Coach
-        * `client` - Client
     SpecialtyEnum:
       enum:
       - fitness
@@ -3389,18 +3531,6 @@ components:
         * `brand` - Brand
         * `organization` - Organization
         * `other` - Other
-    Status02aEnum:
-      enum:
-      - pending
-      - accepted
-      - rejected
-      - completed
-      type: string
-      description: |-
-        * `pending` - Pending
-        * `accepted` - Accepted
-        * `rejected` - Rejected
-        * `completed` - Completed
     Subscribe:
       type: object
       properties:
@@ -3430,6 +3560,16 @@ components:
           format: uuid
       required:
       - token
+    UserRoleEnum:
+      enum:
+      - admin
+      - coach
+      - client
+      type: string
+      description: |-
+        * `admin` - Admin
+        * `coach` - Coach
+        * `client` - Client
     Video:
       type: object
       properties:
@@ -3463,13 +3603,19 @@ components:
           format: uri
           nullable: true
         coach:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/VideoCoach'
+          nullable: true
           readOnly: true
         gym:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/VideoGym'
+          nullable: true
           readOnly: true
         article:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/VideoArticle'
+          nullable: true
           readOnly: true
         is_published:
           type: boolean
@@ -3496,6 +3642,42 @@ components:
       - title
       - updated_at
       - video_url
+    VideoArticle:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        slug:
+          type: string
+      required:
+      - id
+      - slug
+      - title
+    VideoCoach:
+      type: object
+      properties:
+        id:
+          type: integer
+        full_name:
+          type: string
+      required:
+      - full_name
+      - id
+    VideoGym:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+      required:
+      - id
+      - name
+      - slug
     VideoLanguageEnum:
       enum:
       - en

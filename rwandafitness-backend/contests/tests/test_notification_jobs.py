@@ -32,11 +32,15 @@ from contests.services.notification_jobs import (
 from contests.services.notifications import (
     notify_contest_closed,
     notify_contest_results,
+    notify_contest_canceled,
 )
 
 from notifications.models import Notification
 
+from contests.services.cancellation import cancel_contest
+
 from .factories import (
+    create_admin,
     create_user,
     create_open_contest,
     create_expired_contest,
@@ -2097,39 +2101,16 @@ class NotificationJobFailureTests(
             1,
         )
 
-    def test_invalid_contest_state_marks_job_failed(self):
-
+    def test_canceled_contest_stops_obsolete_closure_job(self):
+        # Simulate a legacy contest with an obsolete job still pending.
         self.contest.status = Contest.Status.CANCELED
-
-        self.contest.save(
-            update_fields=["status"],
-        )
-
-        with self.assertLogs(
-            SERVICE_PATH,
-            level="ERROR",
-        ):
-
-            job = self.process(self.job)
-
-        self.assertEqual(
-            job.status,
-            Status.FAILED,
-        )
-
-        self.assertEqual(
-            job.last_error,
-            "ValidationError",
-        )
-
-        self.assertEqual(
-            job.consecutive_failures,
-            1,
-        )
-
-        self.assertFalse(
-            Notification.objects.exists(),
-        )
+        self.contest.save(update_fields=["status"])
+        job = self.process(self.job)
+        self.assertEqual(job.status, Status.CANCELED)
+        self.assertEqual(job.attempts, 0)
+        self.assertEqual(job.consecutive_failures, 0)
+        self.assertIsNone(job.completed_at)
+        self.assertFalse(Notification.objects.exists())
 
     def test_removed_finalization_marks_results_job_failed(self):
 
@@ -2793,3 +2774,146 @@ class NotificationJobCommitCallbackTests(
             len(callbacks),
             0,
         )
+
+# =========================================================
+# CANCELLATION JOB PROCESSING
+# =========================================================
+
+class CancellationJobTests(NotificationJobTestCase):
+
+    def setUp(self):
+        self.contest = create_open_contest()
+        self.operator = create_admin()
+
+    def cancel(self):
+        self.contest = cancel_contest(
+            contest_id=self.contest.pk,
+            operator=self.operator,
+            reason="Internal test reason",
+        )
+        return Job.objects.get(
+            contest=self.contest, job_type=JobType.CANCELLATION,
+        )
+
+    def test_cancellation_job_requires_canceled_contest(self):
+        for contest in (self.contest, create_closed_contest(), create_completed_contest()):
+            with self.subTest(status=contest.status):
+                self.assert_error(
+                    "contest_not_canceled", create_notification_job,
+                    contest_id=contest.pk, job_type=JobType.CANCELLATION,
+                )
+        self.assertFalse(Job.objects.exists())
+
+    def test_cancellation_job_creation_is_idempotent(self):
+        job = self.cancel()
+        repeated = create_notification_job(
+            contest_id=self.contest.pk, job_type=JobType.CANCELLATION,
+        )
+        self.assertEqual(job.pk, repeated.pk)
+        self.assertEqual(job.status, Status.PENDING)
+        self.assertIn(job, get_dispatchable_notification_jobs())
+        self.assertEqual(self.contest.notification_jobs.count(), 1)
+
+    def test_process_before_end_date(self):
+        participants = self.create_participants(self.contest, 2)
+        job = self.cancel()
+        self.assertGreater(self.contest.ends_at, timezone.now())
+        job = self.process(job)
+        self.assertEqual(job.status, Status.COMPLETED)
+        self.assert_progress(job, processed=2, created=2, cursor=participants[-1].pk)
+        self.assertEqual(Notification.objects.filter(notification_type="contest_canceled").count(), 2)
+        self.assertFalse(Notification.objects.exclude(notification_type="contest_canceled").exists())
+
+    def test_multiple_batches(self):
+        participants = self.create_participants(self.contest, 5)
+        job = self.cancel()
+        for count in (2, 4, 5):
+            job = self.process(job, batch_size=2)
+            self.assert_progress(job, processed=count, created=count, cursor=participants[count-1].pk)
+            self.assertEqual(job.status, Status.COMPLETED if count == 5 else Status.PENDING)
+        self.assertEqual(job.attempts, 3)
+        self.assertEqual(Notification.objects.count(), 5)
+
+    def test_existing_notification_is_counted(self):
+        participant = create_eligible_participation(contest=self.contest)
+        job = self.cancel()
+        participant.refresh_from_db()
+        notify_contest_canceled(participation=participant)
+        job = self.process(job)
+        self.assert_progress(job, processed=1, created=0, existing=1)
+        self.assertEqual(Notification.objects.count(), 1)
+
+    def test_completed_cancellation_job_is_not_reprocessed(self):
+        self.create_participants(self.contest, 1)
+        job = self.process(self.cancel())
+        snapshot = Job.objects.filter(pk=job.pk).values().get()
+        with patch(f"{SERVICE_PATH}.process_contest_cancellation_notifications") as processor:
+            self.process(job)
+        processor.assert_not_called()
+        self.assertEqual(Job.objects.filter(pk=job.pk).values().get(), snapshot)
+        self.assertEqual(Notification.objects.count(), 1)
+
+    def test_canceled_job_is_terminal_and_not_dispatchable(self):
+        job = make_job(contest=self.contest, status=Status.CANCELED)
+        self.make_due(job)
+        snapshot = Job.objects.filter(pk=job.pk).values().get()
+        self.assertNotIn(job, get_dispatchable_notification_jobs())
+        with patch(f"{SERVICE_PATH}.process_contest_closure_notifications") as processor:
+            self.process(job)
+        processor.assert_not_called()
+        self.assertEqual(Job.objects.filter(pk=job.pk).values().get(), snapshot)
+
+    def test_obsolete_jobs_stop_even_before_retry_date(self):
+        self.cancel()
+        for job_type in (JobType.CLOSURE, JobType.RESULTS):
+            for status in (Status.PENDING, Status.PROCESSING, Status.FAILED):
+                with self.subTest(job_type=job_type, status=status):
+                    # Deliberately simulate a stale job bypassing service validation.
+                    job = make_job(
+                        contest=self.contest, job_type=job_type, status=status,
+                        started_at=timezone.now(), attempts=2,
+                        processed_count=1, created_count=1, last_participation_id=10,
+                        next_attempt_at=timezone.now()+timedelta(minutes=10),
+                    )
+                    job = self.process(job)
+                    self.assertEqual(job.status, Status.CANCELED)
+                    self.assertEqual(job.attempts, 2)
+                    self.assertIsNone(job.completed_at)
+                    self.assert_progress(job, processed=1, created=1, cursor=10)
+                    self.assertNotIn(job, get_dispatchable_notification_jobs())
+                    job.delete()
+        self.assertFalse(Notification.objects.exists())
+
+    def test_failed_second_batch_rolls_back_and_retries(self):
+        participants = self.create_participants(self.contest, 3)
+        job = self.process(self.cancel(), batch_size=1)
+        participants[1].refresh_from_db()
+
+        def failing_processor(**kwargs):
+            notify_contest_canceled(participation=participants[1])
+            raise RuntimeError("Simulated cancellation batch failure")
+
+        with patch(f"{SERVICE_PATH}.process_contest_cancellation_notifications", side_effect=failing_processor):
+            with self.assertLogs(SERVICE_PATH, level="ERROR"):
+                failed = self.process(job, batch_size=2)
+        self.assertEqual(failed.status, Status.FAILED)
+        self.assertEqual(failed.consecutive_failures, 1)
+        self.assertEqual(failed.last_error, "RuntimeError")
+        self.assert_progress(failed, processed=1, created=1, cursor=participants[0].pk)
+        self.assertEqual(Notification.objects.count(), 1)
+        self.make_due(failed)
+        recovered = self.process(failed, batch_size=2)
+        self.assertEqual(recovered.status, Status.COMPLETED)
+        self.assertEqual(recovered.attempts, 3)
+        self.assertEqual(recovered.consecutive_failures, 0)
+        self.assertEqual(recovered.last_error, "")
+        self.assert_progress(recovered, processed=3, created=3, cursor=participants[-1].pk)
+        self.assertEqual(Notification.objects.count(), 3)
+
+    def test_cancellation_preserves_completed_closure_job(self):
+        self.contest = create_closed_contest()
+        job = create_completed_notification_job(contest=self.contest)
+        snapshot = Job.objects.filter(pk=job.pk).values().get()
+        self.cancel()
+        self.process(job)
+        self.assertEqual(Job.objects.filter(pk=job.pk).values().get(), snapshot)

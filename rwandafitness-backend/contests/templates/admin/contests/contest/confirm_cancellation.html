@@ -1,0 +1,917 @@
+
+{% extends "admin/base_site.html" %}
+
+{% block extrastyle %}
+    {{ block.super }}
+
+    <style>
+        /* ==================================================
+           CANCELLATION DESIGN SYSTEM
+        ================================================== */
+
+        .cancel-page {
+            --cancel-danger: #b91c1c;
+            --cancel-danger-hover: #991b1b;
+            --cancel-danger-bg: #fef2f2;
+            --cancel-danger-border: #fecaca;
+            --cancel-danger-text: #991b1b;
+            --cancel-success-bg: #dcfce7;
+            --cancel-success-text: #166534;
+
+            max-width: 880px;
+            margin: 24px 0 48px;
+            color: var(--body-fg);
+        }
+
+        html[data-theme="dark"] .cancel-page {
+            --cancel-danger: #b91c1c;
+            --cancel-danger-hover: #991b1b;
+            --cancel-danger-bg: #321b1b;
+            --cancel-danger-border: #713333;
+            --cancel-danger-text: #fca5a5;
+            --cancel-success-bg: #163c2b;
+            --cancel-success-text: #86efac;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            html[data-theme="auto"] .cancel-page {
+                --cancel-danger-bg: #321b1b;
+                --cancel-danger-border: #713333;
+                --cancel-danger-text: #fca5a5;
+                --cancel-success-bg: #163c2b;
+                --cancel-success-text: #86efac;
+            }
+        }
+
+        .cancel-page,
+        .cancel-page * {
+            box-sizing: border-box;
+        }
+
+        .cancel-page p {
+            margin: 0;
+            line-height: 1.7;
+        }
+
+        /* ==================================================
+           MAIN CARD
+        ================================================== */
+
+        .cancel-card {
+            overflow: hidden;
+            background: var(--body-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.05);
+        }
+
+        .cancel-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 26px 30px;
+            background: var(--darkened-bg);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .cancel-header-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 52px;
+            width: 52px;
+            height: 52px;
+            border-radius: 14px;
+            background: var(--cancel-danger-bg);
+            color: var(--cancel-danger-text);
+        }
+
+        .cancel-header-icon svg {
+            width: 28px;
+            height: 28px;
+        }
+
+        .cancel-header h2 {
+            margin: 0 0 6px;
+            padding: 0;
+            color: var(--body-fg);
+            font-size: 22px;
+            font-weight: 700;
+            line-height: 1.3;
+        }
+
+        .cancel-header p {
+            color: var(--body-quiet-color);
+            font-size: 13px;
+        }
+
+        .cancel-content {
+            padding: 30px;
+        }
+
+        /* ==================================================
+           CONTEST SUMMARY
+        ================================================== */
+
+        .cancel-summary {
+            padding: 22px;
+            margin-bottom: 24px;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            background: var(--darkened-bg);
+        }
+
+        .cancel-eyebrow {
+            margin-bottom: 10px;
+            color: var(--body-quiet-color);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+        }
+
+        .cancel-contest-title {
+            margin: 0 0 18px;
+            color: var(--body-fg);
+            font-size: 21px;
+            font-weight: 700;
+            line-height: 1.4;
+            overflow-wrap: anywhere;
+        }
+
+        .cancel-summary-details {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px 24px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .cancel-summary-item {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 13px;
+        }
+
+        .cancel-summary-label {
+            color: var(--body-quiet-color);
+        }
+
+        .cancel-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 20px;
+            background: var(--body-bg);
+            color: var(--body-fg);
+            border: 1px solid var(--border-color);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .cancel-status.is-published {
+            background: var(--cancel-success-bg);
+            color: var(--cancel-success-text);
+            border-color: transparent;
+        }
+
+        .cancel-status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        /* ==================================================
+           WARNING
+        ================================================== */
+
+        .cancel-warning {
+            margin-bottom: 30px;
+            padding: 22px;
+            border: 1px solid var(--cancel-danger-border);
+            border-left: 4px solid var(--cancel-danger);
+            border-radius: 10px;
+            background: var(--cancel-danger-bg);
+            color: var(--cancel-danger-text);
+        }
+
+        .cancel-warning-heading {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .cancel-warning-heading svg {
+            width: 23px;
+            height: 23px;
+            flex-shrink: 0;
+        }
+
+        .cancel-warning > p {
+            font-size: 14px;
+        }
+
+        .cancel-effects {
+            display: grid;
+            gap: 13px;
+            margin-top: 20px;
+        }
+
+        .cancel-effect {
+            display: flex;
+            align-items: flex-start;
+            gap: 11px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .cancel-effect svg {
+            flex: 0 0 19px;
+            width: 19px;
+            height: 19px;
+            margin-top: 1px;
+        }
+
+        /* ==================================================
+           FORM
+        ================================================== */
+
+        .cancel-field {
+            margin-bottom: 24px;
+        }
+
+        .cancel-field label {
+            display: block;
+            margin-bottom: 10px;
+            color: var(--body-fg);
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .cancel-required {
+            color: var(--cancel-danger-text);
+        }
+
+        .cancel-field textarea {
+            display: block;
+            width: 100%;
+            min-height: 140px;
+            padding: 14px 16px;
+            background: var(--body-bg);
+            color: var(--body-fg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 14px;
+            line-height: 1.7;
+            resize: vertical;
+        }
+
+        .cancel-field textarea:focus {
+            border-color: var(--primary);
+            outline: 2px solid var(--primary);
+            outline-offset: 1px;
+        }
+
+        .cancel-field-help {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            margin-top: 10px;
+            color: var(--body-quiet-color);
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .cancel-field-help svg {
+            flex: 0 0 15px;
+            width: 15px;
+            height: 15px;
+        }
+
+        /* ==================================================
+           CONFIRMATION
+        ================================================== */
+
+        .cancel-confirmation {
+            padding: 20px;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            background: var(--darkened-bg);
+        }
+
+        .cancel-confirmation label {
+            display: flex;
+            align-items: flex-start;
+            gap: 13px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            line-height: 1.7;
+        }
+
+        .cancel-confirmation input[type="checkbox"] {
+            width: 19px;
+            height: 19px;
+            flex-shrink: 0;
+            margin: 2px 0 0;
+            accent-color: var(--cancel-danger);
+            cursor: pointer;
+        }
+
+        .cancel-confirmation-help {
+            margin: 8px 0 0 32px;
+            color: var(--body-quiet-color);
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        /* ==================================================
+           VALIDATION ERRORS
+        ================================================== */
+
+        .cancel-page .errorlist {
+            margin: 10px 0;
+            padding: 12px 16px;
+            list-style: none;
+            border: 1px solid var(--cancel-danger-border);
+            border-radius: 7px;
+            background: var(--cancel-danger-bg);
+            color: var(--cancel-danger-text);
+            font-size: 13px;
+        }
+
+        .cancel-page .errorlist li {
+            margin: 0;
+            padding: 0;
+            color: inherit;
+        }
+
+        /* ==================================================
+           ACTIONS
+        ================================================== */
+
+        .cancel-actions {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 22px 30px;
+            border-top: 1px solid var(--border-color);
+            background: var(--darkened-bg);
+        }
+
+        .cancel-page .cancel-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            min-height: 44px;
+            padding: 12px 22px;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1.5;
+            text-decoration: none;
+            cursor: pointer;
+            transition:
+                background-color 150ms ease,
+                border-color 150ms ease;
+        }
+
+        .cancel-button svg {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+        }
+
+        .cancel-page .cancel-button-back,
+        .cancel-page .cancel-button-back:visited {
+            background: var(--body-bg);
+            border-color: var(--border-color);
+            color: var(--body-fg);
+        }
+
+        .cancel-page .cancel-button-back:hover {
+            background: var(--selected-bg);
+        }
+
+        .cancel-page .cancel-button-danger {
+            background: var(--cancel-danger);
+            color: #ffffff;
+        }
+
+        .cancel-page .cancel-button-danger:hover {
+            background: var(--cancel-danger-hover);
+            color: #ffffff;
+        }
+
+        .cancel-page .cancel-button:focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: 3px;
+        }
+
+        .cancel-footer {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 16px 4px;
+            color: var(--body-quiet-color);
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .cancel-footer svg {
+            flex: 0 0 15px;
+            width: 15px;
+            height: 15px;
+        }
+
+        /* ==================================================
+           RESPONSIVE
+        ================================================== */
+
+        @media (max-width: 767px) {
+            .cancel-page {
+                margin-top: 16px;
+            }
+
+            .cancel-header {
+                align-items: flex-start;
+                padding: 20px;
+                gap: 12px;
+            }
+
+            .cancel-header h2 {
+                font-size: 19px;
+            }
+
+            .cancel-header-icon {
+                flex-basis: 42px;
+                width: 42px;
+                height: 42px;
+                border-radius: 10px;
+            }
+
+            .cancel-header-icon svg {
+                width: 23px;
+                height: 23px;
+            }
+
+            .cancel-content {
+                padding: 18px;
+            }
+
+            .cancel-summary,
+            .cancel-warning,
+            .cancel-confirmation {
+                padding: 16px;
+            }
+
+            .cancel-contest-title {
+                font-size: 18px;
+            }
+
+            .cancel-actions {
+                padding: 18px;
+            }
+
+            .cancel-page .cancel-button {
+                width: 100%;
+            }
+        }
+    </style>
+
+{% endblock %}
+
+
+{% block content %}
+
+<div class="cancel-page">
+
+    <div class="cancel-card">
+
+        <!-- ==========================================
+             HEADER
+        =========================================== -->
+
+        <div class="cancel-header">
+
+            <div class="cancel-header-icon">
+
+                <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="m9 9 6 6M15 9l-6 6"/>
+                </svg>
+
+            </div>
+
+            <div>
+
+                <h2>Confirm cancellation</h2>
+
+                <p>
+                    Review the consequences before canceling
+                    this contest.
+                </p>
+
+            </div>
+
+        </div>
+
+        <form method="post">
+
+            {% csrf_token %}
+
+            <input
+                type="hidden"
+                name="{{ action_checkbox_name }}"
+                value="{{ contest.pk }}"
+            >
+
+            <input
+                type="hidden"
+                name="action"
+                value="cancel_selected_contests"
+            >
+
+            <input
+                type="hidden"
+                name="select_across"
+                value="0"
+            >
+
+            <div class="cancel-content">
+
+                <!-- ==================================
+                     CONTEST SUMMARY
+                =================================== -->
+
+                <section
+                    class="cancel-summary"
+                    aria-label="Selected contest"
+                >
+
+                    <div class="cancel-eyebrow">
+                        Selected contest
+                    </div>
+
+                    <div class="cancel-contest-title">
+                        {{ contest.title }}
+                    </div>
+
+                    <div class="cancel-summary-details">
+
+                        <div class="cancel-summary-item">
+
+                            <span class="cancel-summary-label">
+                                Current status:
+                            </span>
+
+                            <span class="cancel-status {% if contest.status == 'published' %}is-published{% endif %}">
+
+                                <span class="cancel-status-dot"></span>
+
+                                {{ contest.get_status_display }}
+
+                            </span>
+
+                        </div>
+
+                        <div class="cancel-summary-item">
+
+                            <span class="cancel-summary-label">
+                                Contest ID:
+                            </span>
+
+                            <strong>#{{ contest.pk }}</strong>
+
+                        </div>
+
+                        <div class="cancel-summary-item">
+
+                            <span class="cancel-summary-label">
+                                Type:
+                            </span>
+
+                            <strong>
+                                {{ contest.get_contest_type_display }}
+                            </strong>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+                <!-- ==================================
+                     WARNING
+                =================================== -->
+
+                <section
+                    class="cancel-warning"
+                    aria-labelledby="cancel-warning-title"
+                >
+
+                    <div
+                        class="cancel-warning-heading"
+                        id="cancel-warning-title"
+                    >
+
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M10.3 4.2 2.5 18a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0Z"/>
+                            <path d="M12 9v4M12 17h.01"/>
+                        </svg>
+
+                        This action is permanent
+
+                    </div>
+
+                    <p>
+                        Once canceled, this contest cannot
+                        be reopened or republished.
+                    </p>
+
+                    <div class="cancel-effects">
+
+                        <div class="cancel-effect">
+
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <circle cx="12" cy="12" r="9"/>
+                                <path d="M5.6 5.6 18.4 18.4"/>
+                            </svg>
+
+                            <span>
+                                The contest will no longer
+                                be publicly available.
+                            </span>
+
+                        </div>
+
+                        <div class="cancel-effect">
+
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path d="M12 3 3 7v5c0 5 9 9 9 9s9-4 9-9V7l-9-4Z"/>
+                                <path d="m8 12 3 3 5-6"/>
+                            </svg>
+
+                            <span>
+                                Existing participations and
+                                historical data will be preserved.
+                            </span>
+
+                        </div>
+
+                        <div class="cancel-effect">
+
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/>
+                            </svg>
+
+                            <span>
+                                Participants will receive
+                                a cancellation notification
+                                through the notification system.
+                            </span>
+
+                        </div>
+
+                        <div class="cancel-effect">
+
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <rect x="5" y="10" width="14" height="11" rx="2"/>
+                                <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>
+                            </svg>
+
+                            <span>
+                                The cancellation reason
+                                remains confidential and
+                                will not be disclosed to
+                                participants.
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+                <!-- ==================================
+                     FORM ERRORS
+                =================================== -->
+
+                {{ form.non_field_errors }}
+
+                <!-- ==================================
+                     CANCELLATION REASON
+                =================================== -->
+
+                <div class="cancel-field">
+
+                    <label for="{{ form.reason.id_for_label }}">
+
+                        Internal cancellation reason
+
+                        <span
+                            class="cancel-required"
+                            aria-hidden="true"
+                        >*</span>
+
+                    </label>
+
+                    {{ form.reason }}
+
+                    {{ form.reason.errors }}
+
+                    <div class="cancel-field-help">
+
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <circle cx="12" cy="12" r="9"/>
+                            <path d="M12 11v5M12 8h.01"/>
+                        </svg>
+
+                        <span>
+                            Required. Maximum 2,000 characters.
+                            For internal administrative use only.
+                        </span>
+
+                    </div>
+
+                </div>
+
+                <!-- ==================================
+                     CONFIRMATION
+                =================================== -->
+
+                <div class="cancel-confirmation">
+
+                    <label for="{{ form.confirm.id_for_label }}">
+
+                        {{ form.confirm }}
+
+                        <span>
+                            I confirm that this contest must
+                            be permanently canceled.
+                        </span>
+
+                    </label>
+
+                    <div class="cancel-confirmation-help">
+                        This action cannot be undone.
+                    </div>
+
+                    {{ form.confirm.errors }}
+
+                </div>
+
+            </div>
+
+            <!-- ======================================
+                 ACTIONS
+            ======================================= -->
+
+            <div class="cancel-actions">
+
+                <a
+                    href="{{ back_url }}"
+                    class="cancel-button cancel-button-back"
+                >
+
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <path d="m12 5-7 7 7 7M5 12h14"/>
+                    </svg>
+
+                    Go back
+
+                </a>
+
+                <button
+                    type="submit"
+                    name="apply"
+                    value="Cancel contest"
+                    class="cancel-button cancel-button-danger"
+                >
+
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <circle cx="12" cy="12" r="9"/>
+                        <path d="m9 9 6 6M15 9l-6 6"/>
+                    </svg>
+
+                    Cancel contest
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+    <div class="cancel-footer">
+
+        <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+        >
+            <rect x="5" y="10" width="14" height="11" rx="2"/>
+            <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+        </svg>
+
+        <span>
+            RwandaFitness Contest Administration.
+            This operation is recorded in the administrative history.
+        </span>
+
+    </div>
+
+</div>
+
+{% endblock %}

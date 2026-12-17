@@ -20,6 +20,10 @@ from .services.publication import (
 
 from .services.duplication import duplicate_contest
 from .services.closure import close_contest
+from .services.cancellation import (
+    cancel_contest,
+    validate_contest_for_cancellation,
+)
 from .services.results import finalize_contest_results
 from .services.draw import perform_contest_draw
 from .services.replacement import perform_replacement_draw
@@ -528,6 +532,9 @@ class ContestAdmin(admin.ModelAdmin):
         "eligible_participants_count",
         "results_finalized_at",
         "results_finalized_by",
+        "canceled_at",
+        "canceled_by",
+        "cancellation_reason",
     )
 
     date_hierarchy = "starts_at"
@@ -540,6 +547,7 @@ class ContestAdmin(admin.ModelAdmin):
         "validate_selected_contests",
         "publish_selected_contests",
         "close_selected_contests",
+        "cancel_selected_contests",
         "perform_selected_contest_draws",
         "duplicate_selected_contests",
         "finalize_selected_contest_results",
@@ -600,6 +608,14 @@ class ContestAdmin(admin.ModelAdmin):
             {"fields": ("results_finalized_at", "results_finalized_by")},
         ),
         (
+            "Cancellation information",
+            {
+                "fields": ("canceled_at", "canceled_by", "cancellation_reason"),
+                "classes": ("collapse",),
+                "description": "Internal administrative information.",
+            },
+        ),
+        (
             "System information",
             {
                 "fields": (
@@ -611,6 +627,89 @@ class ContestAdmin(admin.ModelAdmin):
             },
         ),
     )
+
+    def has_cancel_permission(self, request):
+        user = request.user
+        return (
+            user.is_authenticated and user.is_active and user.is_staff
+            and self.has_change_permission(request)
+            and user.has_perms((
+                "contests.change_contest",
+                "contests.cancel_contest",
+            ))
+        )
+
+    @admin.action(description="Cancel selected contest", permissions=["cancel"])
+    def cancel_selected_contests(self, request, queryset):
+        if not self.has_cancel_permission(request):
+            raise PermissionDenied
+        if request.POST.get("select_across") == "1" or queryset.count() != 1:
+            self.message_user(request, "Select exactly one contest.", messages.ERROR)
+            return
+        contest = queryset.first()
+        if contest is None:
+            self.message_user(request, "Contest not found.", messages.ERROR)
+            return
+        if not self.has_change_permission(request, contest):
+            raise PermissionDenied
+        if contest.status == Contest.Status.CANCELED:
+            self.message_user(request, "This contest is already canceled.", messages.INFO)
+            return
+        try:
+            validate_contest_for_cancellation(contest)
+        except ValidationError as exc:
+            self.message_user(request, "; ".join(exc.messages), messages.ERROR)
+            return
+
+        class CancellationForm(forms.Form):
+            confirm = forms.BooleanField(
+                label="I confirm that this contest must be permanently canceled.",
+            )
+            reason = forms.CharField(
+                label="Internal cancellation reason",
+                max_length=2000,
+                strip=True,
+                widget=forms.Textarea(attrs={"rows": 5}),
+            )
+
+        form = CancellationForm(request.POST if "apply" in request.POST else None)
+        if "apply" in request.POST and form.is_valid():
+            try:
+                with transaction.atomic():
+                    locked = Contest.objects.select_for_update().get(pk=contest.pk)
+                    if not self.has_change_permission(request, locked):
+                        raise PermissionDenied
+                    if locked.status == Contest.Status.CANCELED:
+                        self.message_user(request, "This contest is already canceled.", messages.INFO)
+                        return
+                    canceled = cancel_contest(
+                        contest_id=locked.pk,
+                        operator=request.user,
+                        reason=form.cleaned_data["reason"],
+                    )
+                    self.log_change(request, canceled, "Contest canceled.")
+            except Contest.DoesNotExist:
+                self.message_user(request, "Contest not found.", messages.ERROR)
+            except ValidationError as exc:
+                self.message_user(request, "; ".join(exc.messages), messages.ERROR)
+            else:
+                self.message_user(
+                    request,
+                    f"{canceled.title}: canceled. Notification job scheduled.",
+                    messages.SUCCESS,
+                )
+            return
+
+        request.current_app = self.admin_site.name
+        return TemplateResponse(request, "admin/contests/contest/confirm_cancellation.html", {
+            **self.admin_site.each_context(request),
+            "title": "Cancel selected contest",
+            "opts": self.model._meta,
+            "contest": contest,
+            "form": form,
+            "action_checkbox_name": helpers.ACTION_CHECKBOX_NAME,
+            "back_url": reverse(f"{self.admin_site.name}:contests_contest_changelist"),
+        })
 
     def has_finalize_permission(self, request):
         user = request.user
@@ -771,7 +870,9 @@ class ContestAdmin(admin.ModelAdmin):
             obj.created_by = request.user
             return super().save_model(request, obj, form, change)
         locked = Contest.objects.select_for_update().get(pk=obj.pk)
-        if locked.status != Contest.Status.DRAFT:
+        if locked.status == Contest.Status.CANCELED:
+            allowed = {"cover_image"}
+        elif locked.status != Contest.Status.DRAFT:
             allowed = {"cover_image", "is_featured"}
         else:
             allowed = {"title", "slug", "contest_type", "cover_image", "is_featured",
@@ -1119,6 +1220,9 @@ class ContestAdmin(admin.ModelAdmin):
                 "draw_at",
                 "minimum_score_percentage",
             ])
+
+        if obj and obj.status == Contest.Status.CANCELED:
+            fields.append("is_featured")
 
         return fields
 

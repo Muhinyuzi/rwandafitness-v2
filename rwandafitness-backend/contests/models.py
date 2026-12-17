@@ -304,6 +304,28 @@ class Contest(TimeStampedModel):
         related_name="finalized_contests",
     )
 
+    canceled_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+    )
+
+    canceled_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name="canceled_contests",
+    )
+
+    cancellation_reason = models.CharField(
+        max_length=2000,
+        blank=True,
+        default="",
+        editable=False,
+    )
+
     minimum_score_percentage = models.PositiveSmallIntegerField(
         default=100,
         validators=[
@@ -332,6 +354,10 @@ class Contest(TimeStampedModel):
     class Meta:
         ordering = ["-starts_at"]
 
+        permissions = [
+            ("cancel_contest", "Can cancel contest"),
+        ]
+
         indexes = [
             models.Index(
                 fields=["status", "starts_at", "ends_at"],
@@ -355,6 +381,20 @@ class Contest(TimeStampedModel):
                     | Q(results_finalized_at__isnull=False)
                 ),
                 name="contest_valid_finalization_operator",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(
+                        canceled_at__isnull=True,
+                        canceled_by__isnull=True,
+                        cancellation_reason="",
+                    )
+                    | (
+                        Q(status="canceled", canceled_at__isnull=False)
+                        & ~Q(cancellation_reason="")
+                    )
+                ),
+                name="contest_valid_cancellation_metadata",
             ),
             models.CheckConstraint(
                 condition=Q(ends_at__gt=F("starts_at")),
@@ -1110,12 +1150,14 @@ class ContestNotificationJob(TimeStampedModel):
     class JobType(models.TextChoices):
         CLOSURE = "closure", "Contest Closure"
         RESULTS = "results", "Official Results"
+        CANCELLATION = "cancellation", "Contest Cancellation"
 
     class Status(models.TextChoices):
         PENDING = "pending", "Pending"
         PROCESSING = "processing", "Processing"
         COMPLETED = "completed", "Completed"
         FAILED = "failed", "Failed"
+        CANCELED = "canceled", "Canceled"
 
     contest = models.ForeignKey(
         Contest,
@@ -1157,11 +1199,11 @@ class ContestNotificationJob(TimeStampedModel):
                 name="unique_contest_notification_job",
             ),
             models.CheckConstraint(
-                condition=Q(job_type__in=["closure", "results"]),
+                condition=Q(job_type__in=["closure", "results", "cancellation"]),
                 name="contest_job_valid_type",
             ),
             models.CheckConstraint(
-                condition=Q(status__in=["pending", "processing", "completed", "failed"]),
+                condition=Q(status__in=["pending", "processing", "completed", "failed", "canceled"]),
                 name="contest_job_valid_status",
             ),
             models.CheckConstraint(
@@ -1212,6 +1254,11 @@ class ContestReconciliationCursor(TimeStampedModel):
             "Missing Results Jobs",
         )
 
+        CANCELLATION_JOBS = (
+            "cancellation_jobs",
+            "Missing Cancellation Jobs",
+        )
+
         PARTICIPATION = (
             "participation",
             "Participation Notifications",
@@ -1242,6 +1289,11 @@ class ContestReconciliationCursor(TimeStampedModel):
             "Results Notifications",
         )
 
+        CANCELLATION_NOTIFICATION = (
+            "cancellation_notification",
+            "Cancellation Notifications",
+        )
+
         JOB_DISPATCH = (
             "job_dispatch",
             "Notification Job Dispatch",
@@ -1268,12 +1320,14 @@ class ContestReconciliationCursor(TimeStampedModel):
                         "contest_closure",
                         "closure_jobs",
                         "results_jobs",
+                        "cancellation_jobs",
                         "participation",
                         "winner_publication",
                         "prize_delivery",
                         "winner_disqualification",
                         "closure_notification",
                         "results_notification",
+                        "cancellation_notification",
                         "job_dispatch",
                     ],
                 ),

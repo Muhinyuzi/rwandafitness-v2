@@ -79,6 +79,7 @@ class NotificationMarkReadView(APIView):
     ]
 
     @extend_schema(
+        request=None,
         responses={
             200: NotificationSerializer,
             404: OpenApiResponse(
@@ -138,6 +139,7 @@ class NotificationMarkAllReadView(APIView):
     ]
 
     @extend_schema(
+        request=None,
         responses={
             200: {
                 "type": "object",

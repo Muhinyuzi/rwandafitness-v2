@@ -29,7 +29,7 @@ class CoachGalleryImageSerializer(serializers.ModelSerializer):
             "sort_order",
         ]
 
-    def get_image_url(self, obj):
+    def get_image_url(self, obj) -> str | None:
         request = self.context.get("request")
 
         if obj.image and request:
@@ -197,7 +197,7 @@ class CoachProfileSerializer(
             "created_at",
         ]
 
-    def get_bio(self, obj):
+    def get_bio(self, obj) -> str:
         translation = self.get_translation(obj)
 
         if not translation:
@@ -205,7 +205,7 @@ class CoachProfileSerializer(
 
         return translation.bio
 
-    def get_photo_url(self, obj):
+    def get_photo_url(self, obj) -> str | None:
         request = self.context.get("request")
 
         if obj.photo and request:

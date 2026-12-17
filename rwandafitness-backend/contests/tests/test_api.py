@@ -10,6 +10,7 @@ from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
 
 from contests.models import Contest, ContestEvent, Participation, Winner
+from contests.services.cancellation import cancel_contest
 from .factories import (
     create_user, create_staff, create_admin, create_quiz,
     create_contest, create_open_contest, create_upcoming_contest,
@@ -426,13 +427,14 @@ class ContestAPITests(APITestCase):
 
             for choice in question['choices']:
                 self.assertNotIn('is_correct', choice)
-                
+
     def test_public_endpoints_cache_protection(self):
         endpoints = (
             ('contest-list', None),
             ('contest-current', None),
             ('contest-detail', self.contest),
             ('contest-winners', self.contest),
+            ('official-winners-list', None),
         )
 
         for name, contest in endpoints:
@@ -462,8 +464,8 @@ class ContestAPITests(APITestCase):
         )
 
         self.assertEqual(response.status_code, 404)
-        self.assertIn('no-store', response['Cache-Control']) 
-        
+        self.assertIn('no-store', response['Cache-Control'])
+
     # =====================================================
     # STRICT INPUT VALIDATION
     # =====================================================
@@ -759,6 +761,9 @@ class ContestAPITests(APITestCase):
         response = self.client.get(self.url('contest-winners', contest))
         self.assertEqual(response.status_code, 200, response.data)
         self.assertEqual(response.data['winners'], [])
+        response = self.client.get(self.url('official-winners-list'))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn(contest.slug, [row['contest_slug'] for row in response.data['results']])
         self.authenticate()
         data = self.personal(contest)
         self.assertTrue(data['draw_completed'])
@@ -934,3 +939,459 @@ class ContestAPITests(APITestCase):
         self.assertEqual(ContestEvent.objects.count(), 3)
         self.assertEqual(events.filter(contest=self.contest).count(), 1)
         self.assertEqual(events.filter(contest=other).count(), 2)
+
+    # =====================================================
+    # MY PARTICIPATIONS PAGINATION
+    # =====================================================
+
+    def test_my_participations_empty_page(self):
+        self.authenticate()
+
+        response = self.client.get(
+            self.url('my-participation-list')
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, {
+            'count': 0,
+            'next': None,
+            'previous': None,
+            'results': [],
+        })
+
+        self.assert_private(response)
+
+    def test_my_participations_pagination(self):
+        participations = []
+
+        for _ in range(15):
+            participation = create_eligible_participation(
+                contest=create_closed_contest(),
+                user=self.user,
+            )
+            participations.append(participation)
+
+        self.authenticate()
+
+        url = self.url('my-participation-list')
+
+        expected_ids = [
+            p.pk for p in sorted(
+                participations,
+                key=lambda p: (p.submitted_at, p.pk),
+                reverse=True,
+            )
+        ]
+
+        first = self.client.get(url, {'page': 1})
+
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(first.data['count'], 15)
+        self.assertEqual(len(first.data['results']), 12)
+        self.assertIsNotNone(first.data['next'])
+        self.assertIsNone(first.data['previous'])
+
+        self.assertEqual(
+            [r['id'] for r in first.data['results']],
+            expected_ids[:12],
+        )
+
+        second = self.client.get(url, {'page': 2})
+
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(second.data['count'], 15)
+        self.assertEqual(len(second.data['results']), 3)
+        self.assertIsNone(second.data['next'])
+        self.assertIsNotNone(second.data['previous'])
+
+        self.assertEqual(
+            [r['id'] for r in second.data['results']],
+            expected_ids[12:],
+        )
+
+        self.assert_private(first)
+        self.assert_private(second)
+
+    def test_my_participations_invalid_page(self):
+        self.authenticate()
+
+        url = self.url('my-participation-list')
+
+        for page in (0, -1, 999, 'invalid'):
+            with self.subTest(page=page):
+                response = self.client.get(
+                    url,
+                    {'page': page},
+                )
+
+                self.assertEqual(response.status_code, 404)
+                self.assert_private(response)
+
+    def test_my_participations_pagination_isolation(self):
+        own = create_eligible_participation(
+            contest=self.contest,
+            user=self.user,
+        )
+
+        for _ in range(15):
+            create_eligible_participation(
+                contest=create_closed_contest(),
+            )
+
+        self.authenticate()
+
+        response = self.client.get(
+            self.url('my-participation-list')
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['count'], 1)
+        self.assertIsNone(response.data['next'])
+
+        self.assertEqual(
+            [r['id'] for r in response.data['results']],
+            [own.pk],
+        )
+
+        self.assert_private(response)
+
+    def test_my_participations_pagination_fixed_size(self):
+        for _ in range(13):
+            create_eligible_participation(
+                contest=create_closed_contest(),
+                user=self.user,
+            )
+
+        self.authenticate()
+
+        response = self.client.get(
+            self.url('my-participation-list'),
+            {'page_size': 100},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['count'], 13)
+        self.assertEqual(len(response.data['results']), 12)
+
+    def test_my_participations_pagination_language(self):
+        contest = create_closed_contest()
+
+        create_contest_translation(
+            contest=contest,
+            language='rw',
+            title='Irushanwa',
+        )
+
+        create_eligible_participation(
+            contest=contest,
+            user=self.user,
+        )
+
+        self.authenticate()
+
+        response = self.client.get(
+            self.url('my-participation-list'),
+            {'lang': 'rw', 'page': 1},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['count'], 1)
+
+        self.assertEqual(
+            response.data['results'][0]['contest_title'],
+            'Irushanwa',
+        )
+
+    # =====================================================
+    # CANCELLATION API INTEGRATION
+    # =====================================================
+
+    def cancel_for_api(self, contest=None):
+        return cancel_contest(
+            contest_id=(contest or self.contest).pk,
+            operator=create_admin(),
+            reason='Confidential internal cancellation reason',
+        )
+
+    def assert_canceled_history(self, row, participation):
+        self.assertEqual(row['id'], participation.pk)
+        self.assertEqual(row['contest_id'], participation.contest_id)
+        self.assertEqual(row['contest_status'], Contest.Status.CANCELED)
+        self.assertTrue(row['accepted_rules'])
+        self.assertFalse(row['results_available'])
+        self.assertFalse(row['draw_completed'])
+        self.assertFalse(row['results_are_finalized'])
+        for field in ('score', 'score_percentage', 'is_eligible',
+                      'has_won', 'winner', 'results_finalized_at'):
+            self.assertIsNone(row[field], field)
+        for field in ('cancellation_reason', 'canceled_by',
+                      'canceled_by_id', 'canceled_at'):
+            self.assertNotIn(field, row)
+        self.assertNotIn('Confidential internal cancellation reason', str(row))
+
+    def test_real_cancellation_removes_public_visibility(self):
+        for name in ('contest-list', 'contest-current'):
+            self.assertIn(self.contest.pk, [r['id'] for r in self.rows(
+                self.client.get(self.url(name)))])
+        self.cancel_for_api()
+        for name in ('contest-list', 'contest-current'):
+            self.assertNotIn(self.contest.pk, [r['id'] for r in self.rows(
+                self.client.get(self.url(name)))])
+        for name in ('contest-detail', 'contest-winners'):
+            response = self.client.get(self.url(name, self.contest))
+            self.assertEqual(response.status_code, 404, response.data)
+            self.assertIn('no-store', response['Cache-Control'])
+
+    def test_real_cancellation_blocks_new_submission(self):
+        self.cancel_for_api()
+        self.authenticate()
+        response = self.submit()
+        self.assertEqual(response.status_code, 404, response.data)
+        self.assertFalse(Participation.objects.filter(contest=self.contest).exists())
+        self.assertFalse(ContestEvent.objects.filter(contest=self.contest).exists())
+        self.assert_private(response)
+
+    def test_real_cancellation_blocks_marketing_events(self):
+        self.cancel_for_api()
+        for event_type in ('view', 'start', 'share'):
+            with self.subTest(event_type=event_type):
+                response = self.event({'event_type': event_type,
+                                       'visitor_id': str(uuid4())})
+                self.assertEqual(response.status_code, 404, response.data)
+        self.assertFalse(ContestEvent.objects.filter(contest=self.contest).exists())
+
+    def test_real_cancellation_preserves_submitted_participation(self):
+        self.authenticate()
+        self.assertEqual(self.submit().status_code, 201)
+        participation = Participation.objects.get(contest=self.contest, user=self.user)
+        before = self.personal()
+        self.cancel_for_api()
+        response = self.client.get(self.url('my-participation-status', self.contest))
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertTrue(response.data['has_participated'])
+        self.assert_canceled_history(response.data['participation'], participation)
+        self.assertEqual(response.data['participation']['submitted_at'], before['submitted_at'])
+        self.assert_private(response)
+        response = self.client.get(self.url('my-participation-list'))
+        rows = self.rows(response)
+        self.assertEqual(len(rows), 1)
+        self.assert_canceled_history(rows[0], participation)
+        self.assert_private(response)
+        participation.refresh_from_db()
+        self.assertEqual(participation.score, participation.maximum_score)
+        self.assertTrue(participation.is_eligible)
+
+    def test_cancel_closed_contest_hides_previously_visible_results(self):
+        contest = create_closed_contest()
+        participation = create_eligible_participation(contest=contest, user=self.user)
+        self.authenticate()
+        before = self.personal(contest)
+        self.assertTrue(before['results_available'])
+        self.assertEqual(before['score'], participation.score)
+        self.cancel_for_api(contest)
+        self.assert_canceled_history(self.personal(contest), participation)
+        rows = self.rows(self.client.get(self.url('my-participation-list')))
+        self.assert_canceled_history(rows[0], participation)
+
+    def test_real_cancellation_history_isolated_between_users(self):
+        own = create_eligible_participation(contest=self.contest, user=self.user)
+        other = create_user()
+        theirs = create_ineligible_participation(contest=self.contest, user=other)
+        self.cancel_for_api()
+        for user, participation in ((self.user, own), (other, theirs)):
+            self.authenticate(user)
+            self.assert_canceled_history(self.personal(), participation)
+            rows = self.rows(self.client.get(self.url('my-participation-list')))
+            self.assertEqual([row['id'] for row in rows], [participation.pk])
+        self.authenticate(create_user())
+        response = self.client.get(self.url('my-participation-status', self.contest))
+        self.assertEqual(response.status_code, 404, response.data)
+        self.assert_private(response)
+        self.assertEqual(self.rows(self.client.get(self.url('my-participation-list'))), [])
+        self.client.credentials()
+        self.assertEqual(self.client.get(self.url('my-participation-status', self.contest)).status_code, 401)
+
+    def test_real_cancellation_history_pagination(self):
+        participations = []
+        for index in range(13):
+            contest = create_closed_contest()
+            participation = create_eligible_participation(contest=contest, user=self.user)
+            participations.append(participation)
+            if index != 6:
+                self.cancel_for_api(contest)
+        self.authenticate()
+        expected = sorted(participations, key=lambda p: (p.submitted_at, p.pk), reverse=True)
+        url = self.url('my-participation-list')
+        for page, batch in ((1, expected[:12]), (2, expected[12:])):
+            response = self.client.get(url, {'page': page})
+            rows = self.rows(response)
+            self.assertEqual(response.data['count'], 13)
+            self.assertEqual([row['id'] for row in rows], [p.pk for p in batch])
+            for row, participation in zip(rows, batch):
+                if participation.pk == participations[6].pk:
+                    self.assertEqual(row['contest_status'], Contest.Status.CLOSED)
+                    self.assertTrue(row['results_available'])
+                else:
+                    self.assert_canceled_history(row, participation)
+            self.assert_private(response)
+
+    def test_real_cancellation_history_translations(self):
+        create_contest_translation(contest=self.contest, language='rw', title='Irushanwa')
+        participation = create_eligible_participation(contest=self.contest, user=self.user)
+        self.authenticate()
+        english = self.client.get(self.url('my-participation-status', self.contest), {'lang': 'en'})
+        self.assertEqual(english.status_code, 200, english.data)
+        english_title = english.data['participation']['contest_title']
+        self.cancel_for_api()
+        for language, title in (('en', english_title), ('rw', 'Irushanwa')):
+            with self.subTest(language=language):
+                response = self.client.get(self.url('my-participation-status', self.contest), {'lang': language})
+                self.assertEqual(response.status_code, 200, response.data)
+                row = response.data['participation']
+                self.assertEqual(row['contest_title'], title)
+                self.assert_canceled_history(row, participation)
+                self.assert_private(response)
+                response = self.client.get(self.url('my-participation-list'), {'lang': language})
+                row = self.rows(response)[0]
+                self.assertEqual(row['contest_title'], title)
+                self.assert_canceled_history(row, participation)
+                self.assert_private(response)
+
+    # =====================================================
+    # OFFICIAL WINNERS API
+    # =====================================================
+
+    def test_official_winners_empty_page(self):
+        response = self.client.get(self.url('official-winners-list'))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, {
+            'count': 0, 'next': None, 'previous': None, 'results': [],
+        })
+
+    def test_official_winners_public_visibility(self):
+        contest = create_completed_contest()
+        self.user.full_name = 'Eric Mukamana'
+        self.user.save(update_fields=['full_name'])
+        participation = create_eligible_participation(contest=contest, user=self.user)
+        winner = create_published_winner(draw=create_draw(contest=contest), participation=participation)
+        response = self.client.get(self.url('official-winners-list'))
+        rows = self.rows(response)
+        self.assertEqual(response.data['count'], 1)
+        self.assertEqual(len(rows), 1)
+        row = rows[0]
+        self.assertEqual(row['contest_slug'], contest.slug)
+        self.assertEqual(row['contest_status'], Contest.Status.COMPLETED)
+        self.assertFalse(row['results_are_finalized'])
+        self.assertEqual(len(row['winners']), 1)
+        public_winner = row['winners'][0]
+        self.assertEqual(public_winner['id'], winner.pk)
+        self.assertEqual(public_winner['winner_name'], 'Eric M.')
+        self.assertEqual(set(public_winner), {'id', 'winner_name', 'prize', 'is_delivered', 'published_at'})
+        self.assertNotIn(self.user.email, str(response.data))
+        self.assertNotIn(self.user.full_name, str(response.data))
+
+    def test_official_winners_excludes_unpublished(self):
+        contest = create_completed_contest()
+        create_winner(draw=create_draw(contest=contest), status=Winner.Status.CONFIRMED, is_published=False)
+        create_completed_contest()
+        response = self.client.get(self.url('official-winners-list'))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['count'], 0)
+        self.assertEqual(response.data['results'], [])
+
+    def test_official_winners_excludes_disqualified(self):
+        contest = create_completed_contest()
+        winner = create_published_winner(draw=create_draw(contest=contest))
+        url = self.url('official-winners-list')
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['count'], 1)
+        winner.status = Winner.Status.DISQUALIFIED
+        winner.is_published = False
+        winner.published_at = None
+        winner.save(update_fields=['status', 'is_published', 'published_at'])
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['count'], 0)
+
+    def test_official_winners_excludes_ineligible(self):
+        contest = create_completed_contest()
+        winner = create_published_winner(draw=create_draw(contest=contest))
+        Participation.objects.filter(pk=winner.participation_id).update(is_eligible=False)
+        response = self.client.get(self.url('official-winners-list'))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['count'], 0)
+
+    def test_official_winners_excludes_noncompleted(self):
+        contest = create_completed_contest()
+        create_published_winner(draw=create_draw(contest=contest))
+        url = self.url('official-winners-list')
+        for state in (Contest.Status.DRAFT, Contest.Status.PUBLISHED,
+                      Contest.Status.CLOSED, Contest.Status.CANCELED):
+            with self.subTest(state=state):
+                Contest.objects.filter(pk=contest.pk).update(status=state)
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.data['count'], 0)
+
+    def test_official_winners_translations(self):
+        contest = create_completed_contest()
+        create_contest_translation(contest=contest, language='en', title='Fitness Knowledge Quiz')
+        create_contest_translation(contest=contest, language='rw', title='Irushanwa ry’Imyitozo')
+        create_published_winner(draw=create_draw(contest=contest))
+        url = self.url('official-winners-list')
+        for language, title in (('en', 'Fitness Knowledge Quiz'),
+                                ('rw', 'Irushanwa ry’Imyitozo'),
+                                ('fr', 'Fitness Knowledge Quiz')):
+            with self.subTest(language=language):
+                rows = self.rows(self.client.get(url, {'lang': language}))
+                self.assertEqual(rows[0]['contest_title'], title)
+
+    def test_official_winners_pagination(self):
+        contests = []
+        for _ in range(13):
+            contest = create_completed_contest()
+            create_published_winner(
+                draw=create_draw(contest=contest),
+                participation=create_eligible_participation(contest=contest, user=self.user),
+            )
+            contests.append(contest)
+        expected = [c.slug for c in sorted(contests, key=lambda c: (c.ends_at, c.pk), reverse=True)]
+        url = self.url('official-winners-list')
+        first = self.client.get(url, {'page': 1, 'page_size': 100})
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(first.data['count'], 13)
+        self.assertEqual(len(first.data['results']), 12)
+        self.assertIsNotNone(first.data['next'])
+        self.assertIsNone(first.data['previous'])
+        self.assertEqual([r['contest_slug'] for r in first.data['results']], expected[:12])
+        second = self.client.get(url, {'page': 2})
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(second.data['count'], 13)
+        self.assertEqual(len(second.data['results']), 1)
+        self.assertIsNone(second.data['next'])
+        self.assertIsNotNone(second.data['previous'])
+        self.assertEqual([r['contest_slug'] for r in second.data['results']], expected[12:])
+
+    def test_official_winners_invalid_page(self):
+        url = self.url('official-winners-list')
+        for page in (0, -1, 999, 'invalid'):
+            with self.subTest(page=page):
+                response = self.client.get(url, {'page': page})
+                self.assertEqual(response.status_code, 404)
+                self.assertIn('no-store', response['Cache-Control'])
+
+    def test_official_winners_matches_contest_endpoint(self):
+        contest = create_completed_contest(results_finalized_at=timezone.now())
+        create_published_winner(draw=create_draw(contest=contest),
+                                status=Winner.Status.DELIVERED, delivered_at=timezone.now())
+        for language in ('en', 'rw'):
+            with self.subTest(language=language):
+                individual = self.client.get(self.url('contest-winners', contest), {'lang': language})
+                official = self.client.get(self.url('official-winners-list'), {'lang': language})
+                self.assertEqual(individual.status_code, 200)
+                rows = self.rows(official)
+                self.assertEqual(len(rows), 1)
+                self.assertEqual(rows[0], individual.data)
+                self.assertTrue(rows[0]['results_are_finalized'])
+                self.assertTrue(rows[0]['winners'][0]['is_delivered'])
